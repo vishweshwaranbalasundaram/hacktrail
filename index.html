@@ -12,7 +12,9 @@
     --bg2:#0F1116;
     --panel:#14161D;
     --panel2:#191C24;
-    --glass:rgba(255,255,255,0.035);
+    --glass:rgba(255,255,255,0.045);
+    --glass-border:rgba(255,255,255,0.09);
+    --glass-blur:blur(22px) saturate(160%);
     --line:#242732;
     --line-soft:#1B1E28;
     --gold:#C9A24B;
@@ -38,11 +40,19 @@
     background:radial-gradient(circle, rgba(201,162,75,0.10), transparent 65%); pointer-events:none; z-index:0;}
   .glow-b{position:fixed; bottom:-250px; right:-200px; width:700px; height:700px; border-radius:50%;
     background:radial-gradient(circle, rgba(127,168,217,0.08), transparent 65%); pointer-events:none; z-index:0;}
+  .glow-c{position:fixed; top:40%; left:50%; width:520px; height:520px; border-radius:50%; transform:translate(-50%,-50%);
+    background:radial-gradient(circle, rgba(217,112,90,0.05), transparent 68%); pointer-events:none; z-index:0;}
 
   .wrap{max-width:1080px; margin:0 auto; padding:0 20px; position:relative; z-index:1;}
 
   /* ---------------- NAV ---------------- */
-  nav{display:flex; justify-content:space-between; align-items:center; padding:26px 0; border-bottom:1px solid var(--line-soft);}
+  nav{
+    display:flex; justify-content:space-between; align-items:center; padding:18px 20px;
+    position:sticky; top:0; z-index:20; margin:0 auto 26px;
+    background:var(--glass); backdrop-filter:var(--glass-blur); -webkit-backdrop-filter:var(--glass-blur);
+    border:1px solid var(--glass-border); border-radius:16px;
+    box-shadow:0 8px 32px rgba(0,0,0,0.35);
+  }
   .brand{font-family:'Space Grotesk',sans-serif; font-size:19px; font-weight:700; letter-spacing:0.5px;}
   .brand span{color:var(--gold);}
   .nav-status{font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--muted2); letter-spacing:1px; text-transform:uppercase; display:flex; align-items:center; gap:7px;}
@@ -63,13 +73,14 @@
     perspective:1400px;
   }
   .step-inner{
-    background:linear-gradient(155deg, var(--panel) 0%, var(--panel2) 100%);
-    border:1px solid var(--line);
+    background:linear-gradient(155deg, rgba(255,255,255,0.055) 0%, rgba(255,255,255,0.02) 100%);
+    backdrop-filter:var(--glass-blur); -webkit-backdrop-filter:var(--glass-blur);
+    border:1px solid var(--glass-border);
     border-radius:20px;
     padding:30px 32px;
     transform-style:preserve-3d;
     transition:transform .25s ease, box-shadow .25s ease;
-    box-shadow:0 30px 60px -30px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.04);
+    box-shadow:0 30px 60px -30px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.07);
   }
   .step-label{font-family:'IBM Plex Mono',monospace; font-size:10.5px; letter-spacing:2px; text-transform:uppercase; color:var(--muted2); margin-bottom:6px;}
   .step-title{font-family:'Space Grotesk',sans-serif; font-size:22px; font-weight:600; margin:0 0 22px;}
@@ -80,18 +91,20 @@
   select, input[type=date]{
     width:100%;
     font-family:'Inter',sans-serif; font-size:14px;
-    background:var(--bg2); color:var(--ink);
-    border:1px solid var(--line); border-radius:10px;
-    padding:12px 14px;
+    background:var(--glass); color:var(--ink);
+    backdrop-filter:var(--glass-blur); -webkit-backdrop-filter:var(--glass-blur);
+    border:1px solid var(--glass-border); border-radius:10px;
+    padding:12px 14px; transition:border-color .2s ease, background .2s ease;
   }
   select:focus, input[type=date]:focus{outline:none; border-color:var(--gold-dim);}
 
   .btn{
     font-family:'Inter',sans-serif; font-weight:600; font-size:13.5px;
-    border-radius:10px; border:1px solid var(--line); background:var(--bg2); color:var(--ink);
-    padding:12px 18px; cursor:pointer; white-space:nowrap;
+    border-radius:10px; border:1px solid var(--glass-border); background:var(--glass); color:var(--ink);
+    backdrop-filter:var(--glass-blur); -webkit-backdrop-filter:var(--glass-blur);
+    padding:12px 18px; cursor:pointer; white-space:nowrap; transition:border-color .2s ease, transform .2s ease;
   }
-  .btn:hover{border-color:var(--muted2);}
+  .btn:hover{border-color:rgba(255,255,255,0.22); transform:translateY(-1px);}
   .btn-gold{background:var(--gold); color:#1C1608; border:none; font-weight:700;}
   .btn-gold:hover{filter:brightness(1.08);}
   .btn-ghost{background:transparent;}
@@ -110,7 +123,8 @@
   /* ---------------- FALLBACK BANNER ---------------- */
   .banner{
     margin:24px 0 0; padding:16px 20px; border-radius:12px;
-    background:var(--panel); border:1px solid var(--gold-dim); font-size:13.5px; line-height:1.6;
+    background:var(--glass); backdrop-filter:var(--glass-blur); -webkit-backdrop-filter:var(--glass-blur);
+    border:1px solid var(--gold-dim); font-size:13.5px; line-height:1.6;
   }
   .banner b{color:var(--gold);}
   .banner .sub{color:var(--muted); display:block; margin-top:4px;}
@@ -123,15 +137,16 @@
   .grid{display:grid; grid-template-columns:1fr; gap:16px; perspective:1600px;}
 
   .card{
-    background:var(--panel); border:1px solid var(--line); border-radius:16px;
+    background:var(--glass); backdrop-filter:var(--glass-blur); -webkit-backdrop-filter:var(--glass-blur);
+    border:1px solid var(--glass-border); border-radius:16px;
     padding:24px 26px; position:relative; overflow:hidden;
-    transform-style:preserve-3d; transition:transform .15s ease-out, box-shadow .2s ease-out, border-color .2s;
-    box-shadow:0 18px 40px -24px rgba(0,0,0,0.65);
+    transform-style:preserve-3d; transition:transform .3s cubic-bezier(.16,.84,.44,1), box-shadow .3s ease, border-color .3s;
+    box-shadow:0 18px 40px -24px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.05);
   }
-  .card:hover{border-color:#33384a; box-shadow:0 26px 55px -22px rgba(0,0,0,0.75);}
+  .card:hover{border-color:rgba(255,255,255,0.18); box-shadow:0 26px 55px -22px rgba(0,0,0,0.75), inset 0 1px 0 rgba(255,255,255,0.08); transform:translateY(-3px);}
   .card::before{
     content:""; position:absolute; inset:0; border-radius:16px; pointer-events:none;
-    background:linear-gradient(135deg, rgba(255,255,255,0.05), transparent 40%);
+    background:linear-gradient(135deg, rgba(255,255,255,0.06), transparent 40%);
   }
 
   .card-top{display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap;}
@@ -170,15 +185,26 @@
   .action.primary:hover{filter:brightness(1.08);}
 
   /* ---------------- MORE SOURCES ---------------- */
-  .more{margin:48px 0 20px; background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:26px 28px;}
+  .more{margin:48px 0 20px; background:var(--glass); backdrop-filter:var(--glass-blur); -webkit-backdrop-filter:var(--glass-blur); border:1px solid var(--glass-border); border-radius:16px; padding:26px 28px;}
   .more h3{font-family:'Space Grotesk',sans-serif; font-size:19px; font-weight:600; margin:0 0 8px;}
   .more p{color:var(--muted); font-size:13.5px; line-height:1.65; margin:0 0 16px; max-width:640px;}
   .source-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px;}
   .source{
-    background:var(--bg2); border:1px solid var(--line); border-radius:10px; padding:12px 14px; text-decoration:none;
+    background:rgba(255,255,255,0.03); border:1px solid var(--glass-border); border-radius:10px; padding:12px 14px; text-decoration:none;
     color:var(--ink); font-size:13px; font-weight:600; display:flex; justify-content:space-between; align-items:center;
+    transition:background .2s ease, border-color .2s ease;
   }
+  .source:hover{background:rgba(255,255,255,0.06); border-color:rgba(255,255,255,0.18);}
   .source span{color:var(--muted2); font-size:11px; font-weight:400;}
+
+  /* ---------------- CONTACT / FOOTER ---------------- */
+  .contact-card{
+    margin:20px 0 20px; background:var(--glass); backdrop-filter:var(--glass-blur); -webkit-backdrop-filter:var(--glass-blur);
+    border:1px solid var(--glass-border); border-radius:16px; padding:26px 28px;
+  }
+  .contact-card h3{font-family:'Space Grotesk',sans-serif; font-size:19px; font-weight:600; margin:0 0 8px;}
+  .contact-card p{color:var(--muted); font-size:13.5px; line-height:1.65; margin:0 0 14px; max-width:560px;}
+  .contact-card a.action{display:inline-flex;}
 
   footer{padding:30px 0 50px; color:var(--muted2); font-size:12px; text-align:center; border-top:1px solid var(--line-soft); margin-top:30px;}
 
@@ -188,7 +214,7 @@
     --glass:rgba(0,0,0,0.03); --line:#E1DDD3; --line-soft:#EAE6DC;
     --ink:#1B1C22; --muted:#5B5F6B; --muted2:#8A8D97;
   }
-  body.light .glow-a, body.light .glow-b{opacity:0.5;}
+  body.light .glow-a, body.light .glow-b, body.light .glow-c{opacity:0.5;}
   .theme-toggle{
     font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:1px; text-transform:uppercase;
     border:1px solid var(--line); background:var(--bg2); color:var(--muted); border-radius:8px;
@@ -198,10 +224,13 @@
 
   /* ---------------- CARD ENTRANCE ANIMATION ---------------- */
   @keyframes cardIn{
-    from{opacity:0; transform:translateY(14px);}
-    to{opacity:1; transform:translateY(0);}
+    from{opacity:0; transform:translateX(26px) translateY(10px) scale(.98);}
+    to{opacity:1; transform:translateX(0) translateY(0) scale(1);}
   }
-  .card{animation:cardIn .45s ease both;}
+  .card{animation:cardIn .7s cubic-bezier(.16,.84,.44,1) both; animation-delay:var(--in-delay, 0s);}
+  @media (prefers-reduced-motion: reduce){
+    .card{animation:none;}
+  }
 
   /* ---------------- NOTIFY / PAST EVENTS ---------------- */
   .notify-box{
@@ -239,7 +268,7 @@
 </style>
 </head>
 <body>
-<div class="glow-a"></div><div class="glow-b"></div>
+<div class="glow-a"></div><div class="glow-b"></div><div class="glow-c"></div>
 
 <div class="wrap">
 
@@ -255,6 +284,7 @@
     <div class="hero-eyebrow">Hackathon &amp; Tech Event Finder — India</div>
     <h1>Find what's worth applying to, and exactly how to get there.</h1>
     <p>Select your state, or let HackTrail use your location to sort every hackathon and tech event by distance. Set your own date window instead of a fixed 30 days, and see the real application deadline for each one.</p>
+    <p style="margin-top:14px;"><a href="#tamilnadu" id="tnJumpLink" style="color:var(--gold); font-family:'IBM Plex Mono',monospace; font-size:12.5px; letter-spacing:.5px; text-decoration:none; border-bottom:1px solid var(--gold-dim); padding-bottom:2px;">Jump straight to Tamil Nadu events →</a></p>
   </div>
 
   <div class="step-card">
@@ -329,6 +359,13 @@
   </div>
   <div class="grid" id="nationalGrid"></div>
 
+  <div class="results-head" style="margin-top:50px;" id="tamilnadu">
+    <h2>Tamil Nadu — hackathons &amp; tech events</h2>
+    <div class="results-count" id="tnCount"></div>
+  </div>
+  <div id="tnBanner"></div>
+  <div class="grid" id="tnGrid"></div>
+
   <div class="results-head" style="margin-top:50px;">
     <h2 id="stateTitle">State events</h2>
     <div class="results-count" id="stateCount"></div>
@@ -351,6 +388,12 @@
       <a class="source" href="https://devfolio.co/hackathons" target="_blank">Devfolio <span>developer-first</span></a>
       <a class="source" href="https://www.hackerearth.com/challenges/hackathon/" target="_blank">HackerEarth <span>corporate + campus</span></a>
     </div>
+  </div>
+
+  <div class="contact-card">
+    <h3>Contact &amp; bug reports</h3>
+    <p>Found a broken link, a wrong date, or something that just looks off? Or have a Tamil Nadu event you want added — email it over.</p>
+    <a class="action primary" href="mailto:hacktrailsupport@gmail.com">hacktrailsupport@gmail.com</a>
   </div>
 
   <footer>HackTrail — a personal project. Distances are straight-line estimates; always confirm travel time before booking.</footer>
@@ -445,6 +488,249 @@ const FALLBACK_EVENTS = [
     note:"Registration window has closed. Listed so you don't chase a dead link — track it for the next edition.",
     level:"Advanced",
     category:"Space",
+    accommodation:{provided:false},
+    verified:true,
+    closed:true
+  },
+  {
+    name:"Adaption AutoScientist Challenge × HackIndia",
+    org:"HackIndia x Adaption",
+    type:"Hackathon",
+    venue:"Online",
+    city:"Nationwide", state:"All India", lat:20.5937, lng:78.9629,
+    startDate:"2026-06-15", endDate:"2026-08-03",
+    regDeadline:"2026-08-03",
+    mode:"Online",
+    prize:"$50,000 global pool + $2,000 HackIndia exclusive track",
+    teamSize:"Not specified — confirm on official page",
+    fee:"Not specified — confirm on official page",
+    contactEmail:null, contactPhone:null,
+    link:"https://hackindia.org/2026/adaption-autoscientist-challenge-50000-prize-pool",
+    note:"Train your own model with Adaption's AutoScientist and beat a baseline across 10 categories (Language, Finance, Healthcare, Legal, Science, Agriculture and more). Every participant gets 1,000 free platform credits.",
+    level:"Advanced",
+    category:"AI/ML",
+    accommodation:{provided:false},
+    verified:true
+  },
+  {
+    name:"AI for Marketers Hackathon 2026",
+    org:"HackIndia",
+    type:"Hackathon",
+    venue:"Online",
+    city:"Nationwide", state:"All India", lat:20.5937, lng:78.9629,
+    startDate:"2026-07-01", endDate:"2026-07-31",
+    regDeadline:"2026-07-31",
+    mode:"Online",
+    prize:"Not specified — confirm on official page",
+    teamSize:"Not specified — confirm on official page",
+    fee:"Not specified — confirm on official page",
+    contactEmail:null, contactPhone:null,
+    link:"https://hackindia.org/hackathons",
+    note:"Month-long virtual build for marketers and growth builders shipping AI-powered marketing tools and campaigns. Closing very soon — check the exact cutoff time on the official page.",
+    level:"Intermediate",
+    category:"AI/ML",
+    accommodation:{provided:false},
+    verified:true
+  },
+  {
+    name:"Summer of Codesfest 2.0",
+    org:"VIT Bhopal University (featured on HackIndia)",
+    type:"Hackathon",
+    venue:"VIT Bhopal University, Madhya Pradesh",
+    city:"Bhopal", state:"Madhya Pradesh", lat:23.0810, lng:77.2170,
+    startDate:"2026-07-30", endDate:"2026-07-31",
+    regDeadline:"2026-07-30",
+    mode:"Offline",
+    prize:"₹40,000 prize pool",
+    teamSize:"Not specified — confirm on official page",
+    fee:"Not specified — confirm on official page",
+    contactEmail:null, contactPhone:null,
+    link:"https://hackindia.org/hackathons",
+    note:"National-level, two-round hackathon open to developers across India.",
+    level:"Intermediate",
+    category:"General",
+    accommodation:{provided:false},
+    verified:true
+  },
+  {
+    name:"HackIndia Spark-11 — Hyderabad",
+    org:"HackIndia",
+    type:"Hackathon",
+    venue:"Chaitanya Bharathi Institute of Technology, Hyderabad",
+    city:"Hyderabad", state:"Telangana", lat:17.3850, lng:78.4867,
+    startDate:"2026-08-07", endDate:"2026-08-08",
+    regDeadline:"2026-08-07",
+    mode:"Offline",
+    prize:"Not specified — confirm on official page",
+    teamSize:"Not specified — confirm on official page",
+    fee:"Not specified — confirm on official page",
+    contactEmail:null, contactPhone:null,
+    link:"https://hackindia.org/hackathons",
+    note:"South Central regional edition of the HackIndia Spark series. Exact registration deadline not published — likely closes a few days before the event; confirm on the official page.",
+    level:"Intermediate",
+    category:"General",
+    accommodation:{provided:false},
+    verified:true
+  },
+  {
+    name:"AI, Web3 & FutureTech Hackathon 2026 — Lucknow",
+    org:"HackIndia (hosted with G.C.R.G. Group of Institutions)",
+    type:"Hackathon",
+    venue:"G.C.R.G. Group of Institutions, Lucknow",
+    city:"Lucknow", state:"Uttar Pradesh", lat:26.8467, lng:80.9462,
+    startDate:"2026-08-21", endDate:"2026-08-22",
+    regDeadline:"2026-08-21",
+    mode:"Offline",
+    prize:"Not specified — confirm on official page",
+    teamSize:"Not specified — confirm on official page",
+    fee:"Not specified — confirm on official page",
+    contactEmail:null, contactPhone:null,
+    link:"https://hackindia.org/hackathons",
+    note:"Multi-domain hackathon covering AI, Web3, and emerging technologies. Registration deadline not yet published — confirm on the official page.",
+    level:"Intermediate",
+    category:"AI/ML",
+    accommodation:{provided:false},
+    verified:true
+  },
+  {
+    name:"HackIndia Spark 10 — Uttarakhand",
+    org:"HackIndia",
+    type:"Hackathon",
+    venue:"MIET Kumaon, Haldwani",
+    city:"Haldwani", state:"Uttarakhand", lat:29.2183, lng:79.5130,
+    startDate:"2026-08-21", endDate:"2026-08-22",
+    regDeadline:"2026-08-21",
+    mode:"Offline",
+    prize:"Not specified — confirm on official page",
+    teamSize:"Not specified — confirm on official page",
+    fee:"Not specified — confirm on official page",
+    contactEmail:null, contactPhone:null,
+    link:"https://hackindia.org/hackathons",
+    note:"North region edition of HackIndia Spark, hosted in Uttarakhand. Registration deadline not yet published — confirm on the official page.",
+    level:"Intermediate",
+    category:"General",
+    accommodation:{provided:false},
+    verified:true
+  },
+  {
+    name:"HackIndia Spark-12 — Jaipur",
+    org:"HackIndia",
+    type:"Hackathon",
+    venue:"Poornima Institute of Engineering & Technology, Jaipur",
+    city:"Jaipur", state:"Rajasthan", lat:26.9124, lng:75.7873,
+    startDate:"2026-09-18", endDate:"2026-09-19",
+    regDeadline:"2026-09-18",
+    mode:"Offline",
+    prize:"Not specified — confirm on official page",
+    teamSize:"Not specified — confirm on official page",
+    fee:"Not specified — confirm on official page",
+    contactEmail:null, contactPhone:null,
+    link:"https://hackindia.org/hackathons",
+    note:"North India regional edition of HackIndia Spark. Registration deadline not yet published — confirm on the official page.",
+    level:"Intermediate",
+    category:"General",
+    accommodation:{provided:false},
+    verified:true
+  },
+  {
+    name:"AI-First Startup Hackathon",
+    org:"HackIndia",
+    type:"Hackathon",
+    venue:"Online",
+    city:"Nationwide", state:"All India", lat:20.5937, lng:78.9629,
+    startDate:"2026-09-02", endDate:"2026-11-01",
+    regDeadline:"2026-09-02",
+    mode:"Online",
+    prize:"Not specified — confirm on official page",
+    teamSize:"Not specified — confirm on official page",
+    fee:"Not specified — confirm on official page",
+    contactEmail:null, contactPhone:null,
+    link:"https://hackindia.org/hackathons",
+    note:"Two-month 'coming soon' challenge: build an entire startup using only AI tools, from idea to launch. Registration not yet open as of late July 2026 — check the official page before this date.",
+    level:"Advanced",
+    category:"AI/ML",
+    accommodation:{provided:false},
+    verified:true
+  },
+  {
+    name:"AI for Lawyers Hackathon 2026",
+    org:"HackIndia",
+    type:"Hackathon",
+    venue:"Online",
+    city:"Nationwide", state:"All India", lat:20.5937, lng:78.9629,
+    startDate:"2026-11-02", endDate:"2026-12-01",
+    regDeadline:"2026-11-02",
+    mode:"Online",
+    prize:"Not specified — confirm on official page",
+    teamSize:"Not specified — confirm on official page",
+    fee:"Not specified — confirm on official page",
+    contactEmail:null, contactPhone:null,
+    link:"https://hackindia.org/hackathons",
+    note:"'Coming soon' focused build for AI tools solving real problems in the legal industry. Registration not yet open as of late July 2026 — check the official page before this date.",
+    level:"Intermediate",
+    category:"Legal Tech",
+    accommodation:{provided:false},
+    verified:true
+  },
+  {
+    name:"PEC Hacks 4.0",
+    org:"Panimalar Engineering College (The Coding Society), Chennai",
+    type:"Hackathon",
+    venue:"Panimalar Engineering College, Nazarathpettai, Poonamallee, Chennai",
+    city:"Chennai", state:"Tamil Nadu", lat:13.0500, lng:80.0968,
+    startDate:"2026-08-29", endDate:"2026-08-30",
+    regDeadline:"2026-07-22",
+    mode:"Offline",
+    prize:"₹80L+ overall pool · Champion ₹1,00,000 · Runner-up ₹75,000 · 2nd Runner-up ₹50,000 · Best All-Girls Team ₹35,000 · High School Track ₹25,000, plus sponsor track prizes",
+    teamSize:"3–5 members per team, inter-college teams allowed",
+    fee:"Free (accommodation provided for outsiders; travel not reimbursed)",
+    contactEmail:"team@pechacks.org",
+    contactPhone:"+91 73584 49369",
+    link:"https://pechacks.org/",
+    note:"Tamil Nadu's largest student hackathon — 18K+ past registrations, 500+ colleges, MLH-affiliated. General registration + idea submission closed 22 Jul 2026 and the process has moved into shortlisting/RSVP/mentoring phases, so this window has likely passed — join their WhatsApp community (linked on site) to catch the next edition or any late slots.",
+    level:"Intermediate",
+    category:"AI/ML",
+    accommodation:{provided:true, detail:"Provided for participants travelling from outside Chennai, for the full 36 hours. Travel costs are not reimbursed."},
+    verified:true,
+    closed:true
+  },
+  {
+    name:"GDTA'26 Hackathon",
+    org:"Global Design Thinking Alliance x SNS Institutions, Coimbatore",
+    type:"Hackathon",
+    venue:"SNS Institutions, Coimbatore",
+    city:"Coimbatore", state:"Tamil Nadu", lat:11.0654, lng:77.0281,
+    startDate:"2026-09-29", endDate:"2026-09-29",
+    regDeadline:"2026-09-29",
+    mode:"Offline",
+    prize:"Not specified — confirm on official Unstop listing",
+    teamSize:"Not specified — confirm on official Unstop listing",
+    fee:"Free (registration free and mandatory)",
+    contactEmail:null, contactPhone:null,
+    link:"https://unstop.com/hackathons/gdta-hackathon-2026-sns-institutions-coimbatore-tamil-nadu-1682187",
+    note:"Design-thinking-focused hackathon open to students and professionals. The date confirmed here (29 Sep 2026) is when track winners are announced at the GDTA'26 Conference — the actual build/submission window may run earlier, so confirm exact hackathon dates on the Unstop listing before planning around this.",
+    level:"Intermediate",
+    category:"General",
+    accommodation:{provided:false},
+    verified:true
+  },
+  {
+    name:"HackIndia Spark 9 — Chennai",
+    org:"HackIndia (powered by IdeaBoxAI)",
+    type:"Hackathon",
+    venue:"St. Joseph Engineering College, Chennai",
+    city:"Chennai", state:"Tamil Nadu", lat:13.0827, lng:80.2707,
+    startDate:"2026-07-04", endDate:"2026-07-05",
+    regDeadline:"2026-07-04",
+    mode:"Offline",
+    prize:"Not specified — confirm on official page",
+    teamSize:"Not specified — confirm on official page",
+    fee:"Not specified — confirm on official page",
+    contactEmail:null, contactPhone:null,
+    link:"https://hackindia.org/hackathons",
+    note:"South India regional edition of HackIndia Spark — a 36-hour offline sprint across four agentic AI tracks. Registration has closed; listed so you can track the next South India edition.",
+    level:"Intermediate",
+    category:"AI/ML",
     accommodation:{provided:false},
     verified:true,
     closed:true
@@ -643,12 +929,13 @@ function accommodationBlock(ev, base){
     </div>`;
 }
 
-function cardHtml(ev, base){
+function cardHtml(ev, base, index){
+  const delay = Math.min((index || 0) * 0.12, 2.3);
   const mapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(base.name)}&destination=${encodeURIComponent(ev.city)}&travelmode=driving`;
   const redbusUrl = `https://www.redbus.in/bus-tickets/${slugify(base.name)}-to-${slugify(ev.city)}`;
   const trainUrl = `https://www.ixigo.com/search/result/train/${slugify(base.name)}/${slugify(ev.city)}`;
   return `
-    <div class="card">
+    <div class="card" style="--in-delay:${delay}s;">
       <div class="card-top">
         <div style="flex:1; min-width:240px;">
           <div class="tag-row">
@@ -689,9 +976,10 @@ function cardHtml(ev, base){
     </div>`;
 }
 
-function pastCardHtml(ev){
+function pastCardHtml(ev, index){
+  const delay = Math.min((index || 0) * 0.12, 2.3);
   return `
-    <div class="card past-card">
+    <div class="card past-card" style="--in-delay:${delay}s;">
       <div class="card-top">
         <div style="flex:1; min-width:240px;">
           <div class="tag-row">
@@ -830,7 +1118,10 @@ function render(){
   const stateGrid = document.getElementById('stateGrid');
   const banner = document.getElementById('fallbackBanner');
   const stateTitle = document.getElementById('stateTitle');
+  const tnGrid = document.getElementById('tnGrid');
+  const tnBanner = document.getElementById('tnBanner');
   nationalGrid.innerHTML = ""; stateGrid.innerHTML = ""; banner.innerHTML = "";
+  tnGrid.innerHTML = ""; tnBanner.innerHTML = "";
 
   const {from, to} = currentDateRange();
   const level = document.getElementById('levelSelect').value;
@@ -845,9 +1136,11 @@ function render(){
   const withDistance = pool.map(ev => ({...ev, distance: haversine(base.lat, base.lng, ev.lat, ev.lng)}));
 
   const national = withDistance.filter(e => e.state === "All India").sort((a,b)=>a.distance-b.distance);
+  const tnEvents = withDistance.filter(e => e.state === "Tamil Nadu").sort((a,b)=>a.distance-b.distance);
   let stateEvents;
   if(activeState === "All States"){
-    stateEvents = withDistance.filter(e => e.state !== "All India").sort((a,b)=>a.distance-b.distance);
+    // Tamil Nadu already has its own pinned section above, so leave it out of the general mix here
+    stateEvents = withDistance.filter(e => e.state !== "All India" && e.state !== "Tamil Nadu").sort((a,b)=>a.distance-b.distance);
     stateTitle.textContent = "State and college events — all India";
   } else {
     stateEvents = withDistance.filter(e => e.state === activeState).sort((a,b)=>a.distance-b.distance);
@@ -867,13 +1160,27 @@ function render(){
   }
 
   document.getElementById('nationalCount').textContent = `${national.length} result${national.length===1?'':'s'}`;
+  document.getElementById('tnCount').textContent = `${tnEvents.length} result${tnEvents.length===1?'':'s'}`;
   document.getElementById('stateCount').textContent = `${stateEvents.length} result${stateEvents.length===1?'':'s'}`;
 
-  national.forEach(ev => nationalGrid.insertAdjacentHTML('beforeend', cardHtml(ev, base)));
-  stateEvents.forEach(ev => stateGrid.insertAdjacentHTML('beforeend', cardHtml(ev, base)));
+  national.forEach((ev,i) => nationalGrid.insertAdjacentHTML('beforeend', cardHtml(ev, base, i)));
+  tnEvents.forEach((ev,i) => tnGrid.insertAdjacentHTML('beforeend', cardHtml(ev, base, i)));
+  stateEvents.forEach((ev,i) => stateGrid.insertAdjacentHTML('beforeend', cardHtml(ev, base, i)));
 
   if(national.length === 0){
     nationalGrid.innerHTML = `<div class="banner"><b>No India-wide events in this date range.</b><span class="sub">Try widening your date window.</span></div>`;
+  }
+  if(tnEvents.length === 0){
+    const tnLinks = platformSearchLinks("Tamil Nadu");
+    const tnLinksHtml = tnLinks.map((l,i) =>
+      `<a class="action${i===0?' primary':''}" href="${l.url}" target="_blank">${l.label}</a>`
+    ).join('');
+    tnBanner.innerHTML = `<div class="banner"><b>No verified Tamil Nadu event in this date window.</b>
+      <span class="sub">This section is hand-checked and won't catch every college fest — widen the date range above, or check these platforms directly for what's live right now in Tamil Nadu.</span>
+      <div class="card-actions" style="border-top:none; padding-top:12px; margin-top:6px;">
+        ${tnLinksHtml}
+      </div>
+    </div>`;
   }
 
   const today = new Date().toISOString().slice(0,10);
@@ -884,7 +1191,7 @@ function render(){
     (category === "All Categories" || e.category === category)
   );
   pastGrid.innerHTML = "";
-  pastEvents.forEach(ev => pastGrid.insertAdjacentHTML('beforeend', pastCardHtml(ev)));
+  pastEvents.forEach((ev,i) => pastGrid.insertAdjacentHTML('beforeend', pastCardHtml(ev, i)));
   document.getElementById('pastCount').textContent = `${pastEvents.length} result${pastEvents.length===1?'':'s'}`;
   if(pastEvents.length === 0){
     pastGrid.innerHTML = `<div class="banner"><span class="sub">Nothing in this dataset has wrapped up yet.</span></div>`;
@@ -924,6 +1231,19 @@ document.getElementById('categorySelect').addEventListener('change', render);
 if(localStorage.getItem('hacktrail_theme') === 'light'){
   document.body.classList.add('light');
   document.getElementById('themeToggle').textContent = 'Dark mode';
+}
+
+/* Tamil Nadu jump link: scroll manually instead of relying on the browser's
+   native #fragment navigation, which can misbehave inside sandboxed/embedded
+   preview frames and appear to "navigate away" instead of just scrolling. */
+const tnJumpLink = document.getElementById('tnJumpLink');
+if(tnJumpLink){
+  tnJumpLink.addEventListener('click', e=>{
+    e.preventDefault();
+    const target = document.getElementById('tamilnadu');
+    if(target) target.scrollIntoView({behavior:'smooth', block:'start'});
+    history.replaceState(null, '', '#tamilnadu');
+  });
 }
 
 /* keyboard shortcut: press G to sort by location, unless typing in a field */
