@@ -146,6 +146,8 @@
   .tag.mode{color:var(--muted);}
   .tag.closed{color:var(--red); border-color:#5A3128;}
   .tag.verified{color:#7FCB92; border-color:#245C34;}
+  .tag.level{color:#E8C4A4; border-color:#5A3F28;}
+  .tag.category{color:#A4C8E8; border-color:#28425A;}
 
   .cname{font-family:'Space Grotesk',sans-serif; font-size:22px; font-weight:600; margin:0 0 5px; letter-spacing:-0.2px;}
   .corg{color:var(--muted); font-size:13px; margin-bottom:16px;}
@@ -179,6 +181,61 @@
   .source span{color:var(--muted2); font-size:11px; font-weight:400;}
 
   footer{padding:30px 0 50px; color:var(--muted2); font-size:12px; text-align:center; border-top:1px solid var(--line-soft); margin-top:30px;}
+
+  /* ---------------- LIGHT THEME ---------------- */
+  body.light{
+    --bg:#F5F3EE; --bg2:#FFFFFF; --panel:#FFFFFF; --panel2:#F7F5F0;
+    --glass:rgba(0,0,0,0.03); --line:#E1DDD3; --line-soft:#EAE6DC;
+    --ink:#1B1C22; --muted:#5B5F6B; --muted2:#8A8D97;
+  }
+  body.light .glow-a, body.light .glow-b{opacity:0.5;}
+  .theme-toggle{
+    font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:1px; text-transform:uppercase;
+    border:1px solid var(--line); background:var(--bg2); color:var(--muted); border-radius:8px;
+    padding:6px 12px; cursor:pointer; margin-left:14px;
+  }
+  .theme-toggle:hover{border-color:var(--muted2); color:var(--ink);}
+
+  /* ---------------- CARD ENTRANCE ANIMATION ---------------- */
+  @keyframes cardIn{
+    from{opacity:0; transform:translateY(14px);}
+    to{opacity:1; transform:translateY(0);}
+  }
+  .card{animation:cardIn .45s ease both;}
+
+  /* ---------------- NOTIFY / PAST EVENTS ---------------- */
+  .notify-box{
+    margin-top:20px; padding-top:20px; border-top:1px solid var(--line-soft);
+  }
+  .notify-box .lead{font-size:12.5px; color:var(--muted); margin-bottom:10px; line-height:1.6;}
+  .notify-row{display:flex; gap:10px; flex-wrap:wrap;}
+  .notify-row input[type=email]{
+    flex:1; min-width:220px; font-family:'Inter',sans-serif; font-size:14px;
+    background:var(--bg2); color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:12px 14px;
+  }
+  .notify-status{font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--steel); margin-top:10px; min-height:16px;}
+
+  .past-card{opacity:0.72;}
+  .past-card:hover{opacity:1;}
+
+  /* ---------------- ROAD TRIP + SOCIAL PROOF ---------------- */
+  .roadtrip{
+    margin:14px 0; padding:14px 16px; border-radius:10px; background:var(--bg2); border:1px solid var(--line-soft);
+  }
+  .roadtrip .rt-title{font-family:'IBM Plex Mono',monospace; font-size:10px; letter-spacing:1px; text-transform:uppercase; color:var(--muted2); margin-bottom:8px;}
+  .roadtrip .rt-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px 18px;}
+  .roadtrip .rt-grid .k{font-size:10.5px; color:var(--muted2); margin-bottom:2px;}
+  .roadtrip .rt-grid .v{font-size:13px; color:var(--ink);}
+  .roadtrip .rt-note{font-size:11px; color:var(--muted2); font-style:italic; margin-top:8px;}
+
+  .interest-row{display:flex; align-items:center; gap:10px; margin-top:10px;}
+  .interest-btn{
+    font-family:'Inter',sans-serif; font-weight:600; font-size:12.5px;
+    border:1px solid var(--line); background:var(--bg2); color:var(--ink);
+    border-radius:8px; padding:8px 12px; cursor:pointer;
+  }
+  .interest-btn.on{border-color:var(--gold-dim); color:var(--gold);}
+  .interest-count{font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--muted);}
 </style>
 </head>
 <body>
@@ -188,7 +245,10 @@
 
   <nav>
     <div class="brand">HACK<span>TRAIL</span></div>
-    <div class="nav-status"><span class="dot" id="navDot"></span> <span id="navStatusText">DATASET LAST VERIFIED · 26 JUL 2026</span></div>
+    <div style="display:flex; align-items:center;">
+      <div class="nav-status"><span class="dot" id="navDot"></span> <span id="navStatusText">DATASET LAST VERIFIED · 26 JUL 2026</span></div>
+      <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()">Light mode</button>
+    </div>
   </nav>
 
   <div class="hero">
@@ -224,10 +284,42 @@
           <button class="btn" onclick="shareFilters()">Copy share link</button>
         </div>
       </div>
-      <div class="geo-status" id="geoStatus">Location not set — showing default order. Tap "Sort by my location" to rank results by distance from you.</div>
+      <div class="field-row" style="margin-top:16px;">
+        <div class="field">
+          <label>Level</label>
+          <select id="levelSelect">
+            <option value="All Levels">All levels</option>
+            <option value="Beginner">Beginner</option>
+            <option value="Intermediate">Intermediate</option>
+            <option value="Advanced">Advanced</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Category</label>
+          <select id="categorySelect">
+            <option value="All Categories">All categories</option>
+            <option value="AI/ML">AI/ML</option>
+            <option value="Web3">Web3</option>
+            <option value="Sustainability">Sustainability</option>
+            <option value="Space">Space</option>
+            <option value="Fintech">Fintech</option>
+            <option value="General">General</option>
+          </select>
+        </div>
+      </div>
+      <div class="geo-status" id="geoStatus">Location not set — showing default order. Tap "Sort by my location" to rank results by distance from you. <span style="color:var(--muted2);">(Press G anytime to trigger this.)</span></div>
       <div class="geo-status" id="shareStatus"></div>
 
       <div class="stats-strip" id="statsStrip"></div>
+
+      <div class="notify-box">
+        <div class="lead">Get an email when a new event matches these filters (state, level, category, dates).</div>
+        <div class="notify-row">
+          <input type="email" id="notifyEmail" placeholder="you@example.com">
+          <button class="btn btn-gold" onclick="submitNotify()">Notify me</button>
+        </div>
+        <div class="notify-status" id="notifyStatus"></div>
+      </div>
     </div>
   </div>
 
@@ -243,6 +335,12 @@
   </div>
   <div id="fallbackBanner"></div>
   <div class="grid" id="stateGrid"></div>
+
+  <div class="results-head" style="margin-top:50px;">
+    <h2>Past events</h2>
+    <div class="results-count" id="pastCount"></div>
+  </div>
+  <div class="grid" id="pastGrid"></div>
 
   <div class="more">
     <h3>For the complete, constantly-updating list</h3>
@@ -285,6 +383,8 @@ const FALLBACK_EVENTS = [
     contactEmail:"hackathon@mitindia.com",
     contactPhone:"+91 91725 14203",
     link:"https://hackathon.mitindia.com/",
+    level:"Intermediate",
+    category:"General",
     accommodation:{provided:true, detail:"Included for both days in the ₹20,000 registration tier (executive lunch also included). Base ₹4,000 tier does not include stay."},
     verified:true
   },
@@ -303,6 +403,8 @@ const FALLBACK_EVENTS = [
     contactEmail:null, contactPhone:null,
     link:"https://www.sih.gov.in/",
     note:"Registration runs through your college's SIH SPOC, not a direct portal. Ask your innovation cell or HoD's office.",
+    level:"Intermediate",
+    category:"General",
     accommodation:{provided:false},
     verified:true
   },
@@ -321,6 +423,8 @@ const FALLBACK_EVENTS = [
     contactEmail:null, contactPhone:null,
     link:"https://buildwithai.reskilll.com",
     note:"One-day format, beginner-friendly — a reasonable first event if you haven't hackathoned before.",
+    level:"Beginner",
+    category:"AI/ML",
     accommodation:{provided:false},
     verified:true
   },
@@ -339,6 +443,8 @@ const FALLBACK_EVENTS = [
     contactEmail:null, contactPhone:null,
     link:"https://vikramsarabhaihackathon.hack2skill.com/",
     note:"Registration window has closed. Listed so you don't chase a dead link — track it for the next edition.",
+    level:"Advanced",
+    category:"Space",
     accommodation:{provided:false},
     verified:true,
     closed:true
@@ -360,6 +466,8 @@ function normalizeLiveRow(row){
     contactEmail: row.contactEmail || null,
     contactPhone: row.contactPhone || null,
     link: row.link, note: row.note || null,
+    level: row.level || "Intermediate",
+    category: row.category || "General",
     accommodation: {
       provided: parseBool(row.accommodation_provided),
       detail: row.accommodation_detail || null
@@ -471,6 +579,57 @@ function currentDateRange(){
   };
 }
 
+function roadTripBlock(ev){
+  const d = ev.distance;
+  const fuelOneWay = Math.round((d/15)*105); // ~15 km/l, ~₹105/l petrol
+  const busLow = Math.round(d*1.5), busHigh = Math.round(d*3);
+  const trainLow = Math.round(d*0.5), trainHigh = Math.round(d*1.5);
+  return `
+    <div class="roadtrip">
+      <div class="rt-title">Rough trip cost (one-way, per person)</div>
+      <div class="rt-grid">
+        <div><div class="k">Car (fuel only)</div><div class="v">₹${fuelOneWay}</div></div>
+        <div><div class="k">Bus fare</div><div class="v">₹${busLow}–₹${busHigh}</div></div>
+        <div><div class="k">Train fare</div><div class="v">₹${trainLow}–₹${trainHigh}</div></div>
+        <div><div class="k">Budget stay/night</div><div class="v">₹800–₹1,500</div></div>
+      </div>
+      <div class="rt-note">Ballpark estimates from distance and typical India-wide fares — not live pricing. Check Directions/Bus/Train links below for the real numbers.</div>
+    </div>`;
+}
+
+function interestBlock(ev){
+  const id = 'interest_' + slugify(ev.name);
+  const votedKey = 'hacktrail_voted';
+  const voted = JSON.parse(localStorage.getItem(votedKey) || '{}');
+  const count = parseInt(localStorage.getItem(id) || '0', 10);
+  const isOn = !!voted[id];
+  return `
+    <div class="interest-row">
+      <button class="interest-btn${isOn?' on':''}" onclick="toggleInterest('${id}', this)">${isOn?'Interested ✓':"I'm interested"}</button>
+      <span class="interest-count" id="${id}_count">${count} interested</span>
+    </div>`;
+}
+
+function toggleInterest(id, btn){
+  const votedKey = 'hacktrail_voted';
+  const voted = JSON.parse(localStorage.getItem(votedKey) || '{}');
+  let count = parseInt(localStorage.getItem(id) || '0', 10);
+  if(voted[id]){
+    voted[id] = false;
+    count = Math.max(0, count - 1);
+    btn.textContent = "I'm interested";
+    btn.classList.remove('on');
+  } else {
+    voted[id] = true;
+    count = count + 1;
+    btn.textContent = "Interested ✓";
+    btn.classList.add('on');
+  }
+  localStorage.setItem(votedKey, JSON.stringify(voted));
+  localStorage.setItem(id, String(count));
+  document.getElementById(id + '_count').textContent = `${count} interested`;
+}
+
 function accommodationBlock(ev, base){
   if(ev.accommodation && ev.accommodation.provided){
     return `<div class="note-line" style="border-left-color:#245C34;"><strong style="color:#7FCB92;">Accommodation available:</strong> ${ev.accommodation.detail}</div>`;
@@ -495,6 +654,8 @@ function cardHtml(ev, base){
           <div class="tag-row">
             <span class="tag type-${ev.type.toLowerCase()}">${ev.type}</span>
             <span class="tag mode">${ev.mode}</span>
+            ${ev.level ? `<span class="tag level">${ev.level}</span>` : ''}
+            ${ev.category ? `<span class="tag category">${ev.category}</span>` : ''}
             ${ev.verified ? '<span class="tag verified">Verified</span>' : ''}
             ${ev.closed ? '<span class="tag closed">Registration closed</span>' : ''}
           </div>
@@ -516,6 +677,8 @@ function cardHtml(ev, base){
 
       ${ev.note ? `<div class="note-line">${ev.note}</div>` : ''}
       ${accommodationBlock(ev, base)}
+      ${roadTripBlock(ev)}
+      ${interestBlock(ev)}
 
       <div class="card-actions">
         <a class="action primary" href="${ev.link}" target="_blank">Official page</a>
@@ -526,12 +689,93 @@ function cardHtml(ev, base){
     </div>`;
 }
 
+function pastCardHtml(ev){
+  return `
+    <div class="card past-card">
+      <div class="card-top">
+        <div style="flex:1; min-width:240px;">
+          <div class="tag-row">
+            <span class="tag type-${ev.type.toLowerCase()}">${ev.type}</span>
+            <span class="tag closed">Ended</span>
+          </div>
+          <h3 class="cname">${ev.name}</h3>
+          <div class="corg">${ev.org} — ${ev.venue}</div>
+        </div>
+      </div>
+      <div class="info-grid">
+        <div><div class="k">Ran</div><div class="v">${fmtDate(ev.startDate)}${ev.endDate && ev.endDate!==ev.startDate ? ' – '+fmtDate(ev.endDate) : ''}</div></div>
+      </div>
+      <div class="card-actions">
+        <button class="action primary" onclick="notifyForEvent('${ev.name.replace(/'/g,"\\'")}')">Notify me when this returns</button>
+        <a class="action" href="${ev.link}" target="_blank">Official page</a>
+      </div>
+    </div>`;
+}
+
+function notifyForEvent(eventName){
+  document.getElementById('notifyEmail').scrollIntoView({behavior:'smooth', block:'center'});
+  document.getElementById('notifyStatus').textContent = `Add your email above and we'll flag you when "${eventName}" (or its next edition) matches your filters.`;
+  document.getElementById('notifyEmail').focus();
+}
+
+/* NOTIFY_ENDPOINT: point this at a form-backend (e.g. a free Formspree
+   endpoint, https://formspree.io) to actually receive these signups by
+   email. Until it's configured, submissions are only saved locally in
+   the visitor's own browser as a placeholder. See the deployment guide. */
+const NOTIFY_ENDPOINT = "https://formspree.io/f/YOUR_FORM_ID";
+
+async function submitNotify(){
+  const emailInput = document.getElementById('notifyEmail');
+  const status = document.getElementById('notifyStatus');
+  const email = emailInput.value.trim();
+  if(!email || !email.includes('@')){
+    status.textContent = "Enter a valid email first.";
+    return;
+  }
+  const payload = {
+    email,
+    state: activeState,
+    level: document.getElementById('levelSelect').value,
+    category: document.getElementById('categorySelect').value,
+    ...currentDateRange()
+  };
+  const local = JSON.parse(localStorage.getItem('hacktrail_notify_signups') || '[]');
+  local.push({...payload, savedAt: new Date().toISOString()});
+  localStorage.setItem('hacktrail_notify_signups', JSON.stringify(local));
+
+  if(!NOTIFY_ENDPOINT || NOTIFY_ENDPOINT.includes('YOUR_FORM_ID')){
+    status.textContent = "Saved locally — connect NOTIFY_ENDPOINT to a form backend to actually send emails (see deployment guide).";
+    return;
+  }
+  try{
+    const res = await fetch(NOTIFY_ENDPOINT, {
+      method:'POST',
+      headers:{'Content-Type':'application/json', 'Accept':'application/json'},
+      body: JSON.stringify(payload)
+    });
+    status.textContent = res.ok ? "You're on the list — we'll email you when a match shows up." : "Couldn't reach the notify service right now, but it's saved locally.";
+  }catch(err){
+    status.textContent = "Couldn't reach the notify service right now, but it's saved locally.";
+  }
+  emailInput.value = "";
+}
+
+function toggleTheme(){
+  const isLight = document.body.classList.toggle('light');
+  localStorage.setItem('hacktrail_theme', isLight ? 'light' : 'dark');
+  document.getElementById('themeToggle').textContent = isLight ? 'Dark mode' : 'Light mode';
+}
+
 function buildShareUrl(){
   const params = new URLSearchParams();
   params.set('state', activeState);
   const {from, to} = currentDateRange();
   if(from) params.set('from', from);
   if(to) params.set('to', to);
+  const level = document.getElementById('levelSelect').value;
+  const category = document.getElementById('categorySelect').value;
+  if(level !== "All Levels") params.set('level', level);
+  if(category !== "All Categories") params.set('category', category);
   return `${location.origin}${location.pathname}?${params.toString()}`;
 }
 
@@ -558,6 +802,22 @@ function applySharedFiltersFromUrl(){
   }
   if(f) document.getElementById('dateFrom').value = f;
   if(t) document.getElementById('dateTo').value = t;
+  const lvl = params.get('level');
+  const cat = params.get('category');
+  if(lvl) document.getElementById('levelSelect').value = lvl;
+  if(cat) document.getElementById('categorySelect').value = cat;
+}
+
+function platformSearchLinks(state){
+  const q = state === "All States" ? "India college hackathon" : `${state} college hackathon`;
+  const enc = encodeURIComponent(q);
+  return [
+    { label:"Search Unstop", url:`https://unstop.com/hackathons?oppstatus=open&search=${enc}` },
+    { label:"Search Devfolio", url:`https://devfolio.co/hackathons?search=${enc}` },
+    { label:"Search HackerEarth", url:`https://www.hackerearth.com/challenges/hackathon/?search=${enc}` },
+    { label:"Search Reskilll", url:`https://reskilll.com/allhacks?search=${enc}` },
+    { label:"Google (all sources)", url:`https://www.google.com/search?q=${encodeURIComponent('site:unstop.com OR site:reskilll.com OR site:devfolio.co '+q)}` }
+  ];
 }
 
 function liveSearchUrl(state){
@@ -573,7 +833,13 @@ function render(){
   nationalGrid.innerHTML = ""; stateGrid.innerHTML = ""; banner.innerHTML = "";
 
   const {from, to} = currentDateRange();
-  const pool = EVENTS.filter(ev => overlaps(ev.startDate, ev.endDate, from, to));
+  const level = document.getElementById('levelSelect').value;
+  const category = document.getElementById('categorySelect').value;
+  const pool = EVENTS.filter(ev =>
+    overlaps(ev.startDate, ev.endDate, from, to) &&
+    (level === "All Levels" || ev.level === level) &&
+    (category === "All Categories" || ev.category === category)
+  );
   const base = origin || DEFAULT_ORIGIN;
 
   const withDistance = pool.map(ev => ({...ev, distance: haversine(base.lat, base.lng, ev.lat, ev.lng)}));
@@ -587,10 +853,14 @@ function render(){
     stateEvents = withDistance.filter(e => e.state === activeState).sort((a,b)=>a.distance-b.distance);
     stateTitle.textContent = activeState + " — college events";
     if(stateEvents.length === 0){
+      const links = platformSearchLinks(activeState);
+      const linksHtml = links.map((l,i) =>
+        `<a class="action${i===0?' primary':''}" href="${l.url}" target="_blank">${l.label}</a>`
+      ).join('');
       banner.innerHTML = `<div class="banner"><b>No dedicated event verified in ${activeState}</b> for this date window.
-        <span class="sub">This dataset is hand-checked, so it will never cover every small college fest in every state. Tap the live search below to check Unstop and Reskilll directly for ${activeState} — new listings go up daily. The India-wide events above are open to you regardless of state.</span>
+        <span class="sub">This dataset is hand-checked, so it will never cover every small college fest in every state. These platforms index the live market directly for ${activeState} — new listings go up daily. The India-wide events above are open to you regardless of state.</span>
         <div class="card-actions" style="border-top:none; padding-top:12px; margin-top:6px;">
-          <a class="action primary" href="${liveSearchUrl(activeState)}" target="_blank">Live search for ${activeState}</a>
+          ${linksHtml}
         </div>
       </div>`;
     }
@@ -604,6 +874,20 @@ function render(){
 
   if(national.length === 0){
     nationalGrid.innerHTML = `<div class="banner"><b>No India-wide events in this date range.</b><span class="sub">Try widening your date window.</span></div>`;
+  }
+
+  const today = new Date().toISOString().slice(0,10);
+  const pastGrid = document.getElementById('pastGrid');
+  const pastEvents = EVENTS.filter(e =>
+    (e.endDate || e.startDate) < today &&
+    (level === "All Levels" || e.level === level) &&
+    (category === "All Categories" || e.category === category)
+  );
+  pastGrid.innerHTML = "";
+  pastEvents.forEach(ev => pastGrid.insertAdjacentHTML('beforeend', pastCardHtml(ev)));
+  document.getElementById('pastCount').textContent = `${pastEvents.length} result${pastEvents.length===1?'':'s'}`;
+  if(pastEvents.length === 0){
+    pastGrid.innerHTML = `<div class="banner"><span class="sub">Nothing in this dataset has wrapped up yet.</span></div>`;
   }
 
   renderStats(national.length + stateEvents.length);
@@ -633,6 +917,30 @@ stepInner.addEventListener('mouseleave', ()=>{ stepInner.style.transform = 'rota
 document.querySelectorAll('input[type=date]').forEach(inp=>{
   inp.addEventListener('change', render);
 });
+document.getElementById('levelSelect').addEventListener('change', render);
+document.getElementById('categorySelect').addEventListener('change', render);
+
+/* restore saved theme */
+if(localStorage.getItem('hacktrail_theme') === 'light'){
+  document.body.classList.add('light');
+  document.getElementById('themeToggle').textContent = 'Dark mode';
+}
+
+/* keyboard shortcut: press G to sort by location, unless typing in a field */
+document.addEventListener('keydown', e=>{
+  const tag = (e.target.tagName || '').toLowerCase();
+  if(tag === 'input' || tag === 'select' || tag === 'textarea') return;
+  if(e.key.toLowerCase() === 'g') useGeolocation();
+});
+
+/* default date window: today through 30 days out, before any shared-link override */
+(function setDefaultDateRange(){
+  const from = new Date();
+  const to = new Date();
+  to.setDate(to.getDate() + 30);
+  document.getElementById('dateFrom').value = from.toISOString().slice(0,10);
+  document.getElementById('dateTo').value = to.toISOString().slice(0,10);
+})();
 
 populateStateSelect();
 applySharedFiltersFromUrl();
