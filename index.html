@@ -778,7 +778,7 @@ function normalizeLiveEvent(e){
     level: e.level || 'Intermediate', category: e.category || 'General',
     accommodation: {provided:false},
     verified: false, closed: (e.regDeadline || e.endDate) < TODAY_ISO,
-    online: !!e.online, source: e.source || null, approxLocation: !!e.approxLocation
+    online: !!e.online, source: e.source || null, approxLocation: !!e.approxLocation, datesApprox: !!e.datesApprox
   };
 }
 
@@ -991,7 +991,7 @@ function cardHtml(ev, base, index){
       </div>
 
       <div class="info-grid">
-        <div><div class="k">Event dates</div><div class="v">${fmtDate(ev.startDate)}${ev.endDate && ev.endDate!==ev.startDate ? ' – '+fmtDate(ev.endDate) : ''}</div></div>
+        <div><div class="k">Event dates</div><div class="v">${ev.datesApprox ? 'Runs until ' + fmtDate(ev.endDate) : fmtDate(ev.startDate) + (ev.endDate && ev.endDate!==ev.startDate ? ' – '+fmtDate(ev.endDate) : '')}</div></div>
         <div><div class="k">Last date to apply</div><div class="v deadline">${fmtDate(ev.regDeadline)}</div></div>
         <div><div class="k">Distance from you</div><div class="v distance">${ev.online ? 'Online — no travel' : (ev.approxLocation ? 'Venue TBA' : ev.distance + ' km')}</div></div>
         <div><div class="k">Team size</div><div class="v">${esc(ev.teamSize)}</div></div>

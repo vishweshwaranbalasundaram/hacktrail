@@ -76,6 +76,15 @@ function category(text) {
   for (const [name, re] of CATEGORY_RULES) if (re.test(text)) return name;
   return "General";
 }
+// Collect short strings from nested tag/theme/skill objects for keyword matching.
+function words(x, depth = 0) {
+  if (x == null || depth > 3) return "";
+  if (typeof x === "string") return x.length < 80 ? x : "";
+  if (Array.isArray(x)) return x.map(v => words(v, depth + 1)).join(" ");
+  if (typeof x === "object") return Object.values(x).map(v => words(v, depth + 1)).join(" ");
+  return "";
+}
+
 function level(text) {
   if (/\b(beginner|first[- ]timer|newbie|freshers?|school students?)\b/i.test(text)) return "Beginner";
   if (/\b(advanced|expert|professionals? only)\b/i.test(text)) return "Advanced";
@@ -87,7 +96,10 @@ function place(isOnline, ...locParts) {
     return { mode: "Online", state: "All India", city: "Online", venue: "Online", lat: INDIA_CENTER[0], lng: INDIA_CENTER[1], online: true };
   }
   const loc = locate(...locParts);
-  const venue = clean(locParts.filter(Boolean).join(", "), 120) || "Venue on the official page";
+  const seenPart = new Set();
+  const venueParts = locParts.filter(Boolean).join(", ").split(",").map(p => p.trim())
+    .filter(p => p && !seenPart.has(p.toLowerCase()) && seenPart.add(p.toLowerCase()));
+  const venue = clean(venueParts.join(", "), 120) || "Venue on the official page";
   if (!loc) {
     return { mode: "Offline", state: "All India", city: clean(locParts.find(Boolean), 60) || "TBA", venue, lat: INDIA_CENTER[0], lng: INDIA_CENTER[1], online: false, approxLocation: true };
   }
@@ -121,8 +133,7 @@ async function fromUnstop() {
       const startDate = isoDate(o.start_date) || isoDate(o.regnRequirements?.start_regn_dt);
       const endDate = isoDate(o.end_date);
       if (!link || !startDate) continue;
-      const themes = (o.filters || []).map(f => f?.name).filter(Boolean).join(" ");
-      const text = `${o.title} ${themes}`;
+      const text = `${o.title} ${words(o.filters)} ${words(o.tags)} ${words(o.required_skills)} ${words(o.workfunction)}`;
       const cash = (o.prizes || []).map(p => Number(p?.cash) || 0).reduce((a, b) => a + b, 0);
       const fee = o.isPaid === true || Number(o.regn_fees || o.fees || 0) > 0 ? "Paid — see the listing" : "Free";
       const team = o.regnRequirements?.max_team_size
@@ -132,7 +143,10 @@ async function fromUnstop() {
         name: clean(o.title, 140), org: clean(o.organisation?.name, 100) || "Organiser on Unstop",
         type: "Hackathon",
         ...place(isOnline, addr.address, addr.city, addr.state),
+        // Unstop's listing API gives registration dates and the end date, not
+        // the event's own start, so the card says "runs until" for these.
         startDate, endDate, regDeadline: isoDate(o.regnRequirements?.end_regn_dt),
+        datesApprox: !isoDate(o.start_date),
         prize: cash > 0 ? `₹${cash.toLocaleString("en-IN")} in prizes` : "See the official listing",
         teamSize: team, fee, link,
         level: level(text), category: category(text)
@@ -167,17 +181,19 @@ async function fromDevfolio() {
       const startDate = isoDate(s.starts_at);
       const slug = String(s.slug || "").replace(/[^a-z0-9-]/gi, "");
       if (!startDate || !slug) continue;
-      const themes = (s.themes || []).map(t => t?.theme?.name || t?.name).filter(Boolean).join(" ");
-      const text = `${s.name} ${s.tagline || ""} ${themes}`;
+      const text = `${s.name} ${s.tagline || ""} ${words(s.themes)} ${words(s.hashtags)}`;
+      const host = Array.isArray(s.hosted_by) ? s.hosted_by[0] : s.hosted_by;
+      const hostName = typeof host === "string" ? host : (host?.name || host?.organization?.name);
       const setting = s.hackathon_setting || s.settings || {};
       out.push(finish({
         id: `devfolio-${slug}`, source: "Devfolio",
-        name: clean(s.name, 140), org: "Listed on Devfolio",
+        name: clean(s.name, 140), org: clean(hostName, 100) || "Listed on Devfolio",
         type: "Hackathon",
         ...place(!!s.is_online, s.location, s.city, s.state),
         startDate, endDate: isoDate(s.ends_at), regDeadline: isoDate(setting.reg_ends_at),
         prize: "See the official page",
-        teamSize: setting.max_team_size ? `Up to ${setting.max_team_size} per team` : "See official page",
+        teamSize: (s.team_size || setting.max_team_size) && Number(s.team_size || setting.max_team_size) > 0
+          ? `${Number(s.team_min) > 0 ? s.team_min + "–" : "Up to "}${s.team_size || setting.max_team_size} per team` : "See official page",
         fee: "Free", link: `https://${slug}.devfolio.co/`,
         note: clean(s.tagline, 200),
         level: level(text), category: category(text)
@@ -215,8 +231,7 @@ async function fromDevpost() {
       const dates = devpostDates(h.submission_period_dates);
       const link = safeUrl(h.url, ["devpost.com"]);
       if (!dates || !link) continue;
-      const themes = (h.themes || []).map(t => t?.name).filter(Boolean).join(" ");
-      const text = `${h.title} ${themes}`;
+      const text = `${h.title} ${words(h.themes)}`;
       const prize = (clean(h.prize_amount, 40) || "").replace(/([$₹€£])\s+/, "$1");
       out.push(finish({
         id: `devpost-${h.id}`, source: "Devpost",

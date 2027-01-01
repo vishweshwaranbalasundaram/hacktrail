@@ -24,7 +24,7 @@ export const STATES = {
 
 // Alternate spellings that show up in listings.
 export const STATE_ALIASES = {
-  "orissa": "Odisha", "new delhi": "Delhi", "nct of delhi": "Delhi", "delhi ncr": "Delhi",
+  "orissa": "Odisha", "keralam": "Kerala", "new delhi": "Delhi", "nct of delhi": "Delhi", "delhi ncr": "Delhi",
   "jammu and kashmir": "Jammu & Kashmir", "j&k": "Jammu & Kashmir", "pondicherry": "Puducherry",
   "tamilnadu": "Tamil Nadu", "t.n.": "Tamil Nadu", "uttaranchal": "Uttarakhand",
   "telengana": "Telangana", "karnatka": "Karnataka", "maharastra": "Maharashtra"
@@ -63,7 +63,7 @@ export const CITIES = {
   "trivandrum": ["Kerala", 8.5241, 76.9366], "kozhikode": ["Kerala", 11.2588, 75.7804],
   "calicut": ["Kerala", 11.2588, 75.7804], "thrissur": ["Kerala", 10.5276, 76.2144],
   "kollam": ["Kerala", 8.8932, 76.6141], "kottayam": ["Kerala", 9.5916, 76.5222],
-  "palakkad": ["Kerala", 10.7867, 76.6548], "kannur": ["Kerala", 11.8745, 75.3704],
+  "palakkad": ["Kerala", 10.7867, 76.6548], "kannur": ["Kerala", 11.8745, 75.3704], "amritapuri": ["Kerala", 9.0935, 76.4908],
   "mumbai": ["Maharashtra", 19.076, 72.8777], "navi mumbai": ["Maharashtra", 19.033, 73.0297],
   "thane": ["Maharashtra", 19.2183, 72.9781], "pune": ["Maharashtra", 18.5204, 73.8567],
   "nagpur": ["Maharashtra", 21.1458, 79.0882], "nashik": ["Maharashtra", 19.9975, 73.7898],
