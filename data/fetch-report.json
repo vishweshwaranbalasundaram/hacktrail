@@ -1,5 +1,5 @@
 {
- "startedAt": "2027-01-01T13:39:50.235Z",
+ "startedAt": "2027-01-01T13:46:46.490Z",
  "sources": {
   "unstop_sampleKeys": [
    "id",
@@ -106,18 +106,18 @@
   "Unstop": {
    "ok": true,
    "count": 177,
-   "fetchedAt": "2027-01-01T13:40:04.231Z"
+   "fetchedAt": "2027-01-01T13:46:59.483Z"
   },
   "Devfolio": {
    "ok": true,
    "count": 37,
-   "fetchedAt": "2027-01-01T13:40:07.848Z"
+   "fetchedAt": "2027-01-01T13:47:01.913Z"
   },
   "Devpost": {
    "ok": true,
    "count": 5,
-   "fetchedAt": "2027-01-01T13:40:11.798Z"
+   "fetchedAt": "2027-01-01T13:47:05.631Z"
   }
  },
- "finishedAt": "2027-01-01T13:40:11.802Z"
+ "finishedAt": "2027-01-01T13:47:05.635Z"
 }
