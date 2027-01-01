@@ -285,6 +285,10 @@ const events = all.filter(e => {
   seen.add(key); return true;
 }).sort((a, b) => a.startDate.localeCompare(b.startDate));
 
+// Remember when each listing first appeared, for the weekly "new events" email.
+const firstSeenById = new Map((previous.events || []).map(e => [e.id, e.firstSeen]));
+for (const e of events) e.firstSeen = firstSeenById.get(e.id) || TODAY;
+
 const anyOk = Object.values(sourceStatus).some(s => s.ok);
 const payload = {
   updatedAt: anyOk ? new Date().toISOString() : (previous.updatedAt || null),

@@ -17,7 +17,11 @@ HackTrail is a single-page finder for hackathons and tech events across India �
 - **Live data, refreshed daily** — a GitHub Action runs every morning at 6 AM IST, pulls open hackathons from Unstop, Devfolio and Devpost (India venues + online), drops anything that has ended and writes `data/events.json`. The page shows when it was last updated. If one source fails, that source's last good listings are kept; if the whole feed is unreachable, the page falls back to the hand-verified list baked into `index.html`.
 - **Multi-platform live search** — when no dedicated event is verified for a state, direct scoped search links open for Unstop, Devfolio, HackerEarth, and Reskilll.
 - **Shareable filter links** — "Copy share link" encodes state/date/level/category into the URL so a filtered view can be bookmarked or sent to someone else.
-- **Notify me** — email signup (wired to a form backend of your choice, e.g. Formspree) for alerts when a new event matches saved filters.
+- **Save events** — tap ☆ Save on any card; saved events get their own section at the top.
+- **Email login + reminders** — sign in with a one-time email link (Supabase). Opt in to reminders 3 days and 1 day before a saved event's deadline, and a Monday email with new events for your filters. Every email has an unsubscribe link. Setup: [docs/accounts-setup.md](docs/accounts-setup.md).
+- **Deadline countdown** — "Closes today", "3 days left" on every card.
+- **Add to calendar** — put any deadline in Google Calendar or download an .ics file (with a 2-day alarm).
+- **Search, mode and free-entry filters** — find by name, college or city; online/offline; free only.
 - **Past events** — anything that's already wrapped up gets its own section with a "Notify me when this returns" prompt.
 - **Road trip estimates** — rough one-way fuel/bus/train cost and a budget-stay ballpark per event, alongside real Google Maps directions and bus/train search links.
 - **Social proof** — a lightweight "I'm interested" counter per event, stored per-browser.

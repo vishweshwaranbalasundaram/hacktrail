@@ -245,6 +245,26 @@
   }
   .notify-status{font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--steel); margin-top:10px; min-height:16px;}
 
+  .notify-row input[type=text]{
+    flex:1; min-width:220px; font-family:'Inter',sans-serif; font-size:14px;
+    background:var(--bg2); color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:12px 14px;
+  }
+  input[type=search]{
+    width:100%; font-family:'Inter',sans-serif; font-size:14px; background:var(--glass); color:var(--ink);
+    border:1px solid var(--glass-border); border-radius:10px; padding:12px 14px;
+  }
+  input[type=search]:focus{outline:none; border-color:var(--gold-dim);}
+  .check{display:flex; align-items:center; gap:8px; font-size:13px; color:var(--ink); padding:12px 0; cursor:pointer;}
+  .check input{width:16px; height:16px; accent-color:var(--gold);}
+  .account-box .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:10px;}
+  .account-box .who{font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--steel);}
+  .account-box .fine{font-size:11.5px; color:var(--muted2); line-height:1.6; margin-top:8px;}
+  .save-btn{cursor:pointer; background:transparent; font-family:inherit;}
+  .save-btn.on{border-color:var(--gold-dim); color:var(--gold);}
+  .countdown{font-family:'IBM Plex Mono',monospace; font-size:10.5px; letter-spacing:.5px; margin-top:4px; color:var(--muted);}
+  .countdown.soon{color:var(--red); font-weight:600;}
+  .countdown.week{color:var(--gold);}
+
   .past-card{opacity:0.72;}
   .past-card:hover{opacity:1;}
 
@@ -337,21 +357,45 @@
             <option value="General">General</option>
           </select>
         </div>
+        <div class="field">
+          <label>Mode</label>
+          <select id="modeSelect">
+            <option value="All Modes">Online + offline</option>
+            <option value="Online">Online only</option>
+            <option value="Offline">Offline only</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-row" style="margin-top:16px;">
+        <div class="field" style="flex:2;">
+          <label>Search</label>
+          <input type="search" id="searchInput" placeholder="Name, college, city or organiser">
+        </div>
+        <div class="field" style="flex:0 0 auto; min-width:0;">
+          <label>&nbsp;</label>
+          <label class="check"><input type="checkbox" id="freeOnly"> Free entry only</label>
+        </div>
       </div>
       <div class="geo-status" id="geoStatus">Location not set — showing default order. Tap "Sort by my location" to rank results by distance from you. <span style="color:var(--muted2);">(Press G anytime to trigger this.)</span></div>
       <div class="geo-status" id="shareStatus"></div>
 
       <div class="stats-strip" id="statsStrip"></div>
 
-      <div class="notify-box">
-        <div class="lead">Get an email when a new event matches these filters (state, level, category, dates).</div>
-        <div class="notify-row">
-          <input type="email" id="notifyEmail" placeholder="you@example.com">
-          <button class="btn btn-gold" onclick="submitNotify()">Notify me</button>
-        </div>
+      <div class="notify-box account-box" id="accountBox">
+        <div class="lead">Tap ☆ Save on any event to keep it in your list. Sign in with your email to keep saved events on every device and get deadline reminders.</div>
+        <div id="accountBody"></div>
         <div class="notify-status" id="notifyStatus"></div>
       </div>
     </div>
+  </div>
+
+  <div id="savedSection" style="display:none;">
+    <div class="results-head">
+      <h2>Your saved events</h2>
+      <div class="results-count" id="savedCount"></div>
+    </div>
+    <div class="grid" id="savedGrid"></div>
+    <div style="height:40px;"></div>
   </div>
 
   <div class="results-head">
@@ -400,6 +444,7 @@
   <footer>HackTrail — a personal project. Distances are straight-line estimates; always confirm travel time before booking.</footer>
 </div>
 
+<script src="config.js"></script>
 <script>
 /* ============== DATA ==============
    Hand-verified against each organiser's own official page.
@@ -766,6 +811,7 @@ function safeLink(u){
 
 function normalizeLiveEvent(e){
   return {
+    id: e.id || undefined,
     name: e.name, org: e.org || '', type: e.type || 'Hackathon', venue: e.venue || '',
     city: e.city || '', state: e.state || 'All India',
     lat: Number(e.lat), lng: Number(e.lng),
@@ -992,7 +1038,7 @@ function cardHtml(ev, base, index){
 
       <div class="info-grid">
         <div><div class="k">Event dates</div><div class="v">${ev.datesApprox ? 'Runs until ' + fmtDate(ev.endDate) : fmtDate(ev.startDate) + (ev.endDate && ev.endDate!==ev.startDate ? ' – '+fmtDate(ev.endDate) : '')}</div></div>
-        <div><div class="k">Last date to apply</div><div class="v deadline">${fmtDate(ev.regDeadline)}</div></div>
+        <div><div class="k">Last date to apply</div><div class="v deadline">${fmtDate(ev.regDeadline)}</div>${countdownHtml(ev)}</div>
         <div><div class="k">Distance from you</div><div class="v distance">${ev.online ? 'Online — no travel' : (ev.approxLocation ? 'Venue TBA' : ev.distance + ' km')}</div></div>
         <div><div class="k">Team size</div><div class="v">${esc(ev.teamSize)}</div></div>
         <div><div class="k">Entry fee</div><div class="v">${esc(ev.fee)}</div></div>
@@ -1008,6 +1054,9 @@ function cardHtml(ev, base, index){
 
       <div class="card-actions">
         <a class="action primary" href="${esc(link)}" target="_blank" rel="noopener">Official page</a>
+        ${saveButtonHtml(ev)}
+        ${ev.closed ? '' : `<a class="action" href="${esc(googleCalUrl(ev))}" target="_blank" rel="noopener">Deadline → Google Calendar</a>
+        <button class="action save-btn" data-id="${esc(eventId(ev))}" onclick="downloadIcs(this.dataset.id)">.ics</button>`}
         ${ev.online || ev.approxLocation ? '' : `<a class="action" href="${mapsUrl}" target="_blank">Directions</a>
         <a class="action" href="${redbusUrl}" target="_blank">Bus options</a>
         <a class="action" href="${trainUrl}" target="_blank">Train options</a>`}
@@ -1040,51 +1089,8 @@ function pastCardHtml(ev, index){
 }
 
 function notifyForEvent(eventName){
-  document.getElementById('notifyEmail').scrollIntoView({behavior:'smooth', block:'center'});
-  document.getElementById('notifyStatus').textContent = `Add your email above and we'll flag you when "${eventName}" (or its next edition) matches your filters.`;
-  document.getElementById('notifyEmail').focus();
-}
-
-/* NOTIFY_ENDPOINT: point this at a form-backend (e.g. a free Formspree
-   endpoint, https://formspree.io) to actually receive these signups by
-   email. Until it's configured, submissions are only saved locally in
-   the visitor's own browser as a placeholder. See the deployment guide. */
-const NOTIFY_ENDPOINT = "https://formspree.io/f/YOUR_FORM_ID";
-
-async function submitNotify(){
-  const emailInput = document.getElementById('notifyEmail');
-  const status = document.getElementById('notifyStatus');
-  const email = emailInput.value.trim();
-  if(!email || !email.includes('@')){
-    status.textContent = "Enter a valid email first.";
-    return;
-  }
-  const payload = {
-    email,
-    state: activeState,
-    level: document.getElementById('levelSelect').value,
-    category: document.getElementById('categorySelect').value,
-    ...currentDateRange()
-  };
-  const local = JSON.parse(localStorage.getItem('hacktrail_notify_signups') || '[]');
-  local.push({...payload, savedAt: new Date().toISOString()});
-  localStorage.setItem('hacktrail_notify_signups', JSON.stringify(local));
-
-  if(!NOTIFY_ENDPOINT || NOTIFY_ENDPOINT.includes('YOUR_FORM_ID')){
-    status.textContent = "Saved locally — connect NOTIFY_ENDPOINT to a form backend to actually send emails (see deployment guide).";
-    return;
-  }
-  try{
-    const res = await fetch(NOTIFY_ENDPOINT, {
-      method:'POST',
-      headers:{'Content-Type':'application/json', 'Accept':'application/json'},
-      body: JSON.stringify(payload)
-    });
-    status.textContent = res.ok ? "You're on the list — we'll email you when a match shows up." : "Couldn't reach the notify service right now, but it's saved locally.";
-  }catch(err){
-    status.textContent = "Couldn't reach the notify service right now, but it's saved locally.";
-  }
-  emailInput.value = "";
+  document.getElementById('accountBox').scrollIntoView({behavior:'smooth', block:'center'});
+  document.getElementById('notifyStatus').textContent = `Sign in and turn on the weekly email to hear about new events like "${eventName}".`;
 }
 
 function toggleTheme(){
@@ -1103,6 +1109,11 @@ function buildShareUrl(){
   const category = document.getElementById('categorySelect').value;
   if(level !== "All Levels") params.set('level', level);
   if(category !== "All Categories") params.set('category', category);
+  const mode = document.getElementById('modeSelect').value;
+  if(mode !== "All Modes") params.set('mode', mode);
+  const q = document.getElementById('searchInput').value.trim();
+  if(q) params.set('q', q);
+  if(document.getElementById('freeOnly').checked) params.set('free', '1');
   return `${location.origin}${location.pathname}?${params.toString()}`;
 }
 
@@ -1133,6 +1144,9 @@ function applySharedFiltersFromUrl(){
   const cat = params.get('category');
   if(lvl) document.getElementById('levelSelect').value = lvl;
   if(cat) document.getElementById('categorySelect').value = cat;
+  const md = params.get('mode'); if(md && ['Online','Offline'].includes(md)) document.getElementById('modeSelect').value = md;
+  const qq = params.get('q'); if(qq) document.getElementById('searchInput').value = qq.slice(0,80);
+  if(params.get('free') === '1') document.getElementById('freeOnly').checked = true;
 }
 
 function platformSearchLinks(state){
@@ -1152,6 +1166,245 @@ function liveSearchUrl(state){
   return `https://www.google.com/search?q=${encodeURIComponent('site:unstop.com OR site:reskilll.com '+q)}`;
 }
 
+/* ============== SAVED EVENTS, COUNTDOWNS, CALENDAR ============== */
+function eventId(ev){ return ev.id || ('cur-' + (slugify(ev.name) || 'event')); }
+function findEvent(id){ return EVENTS.find(e => eventId(e) === id) || (SAVED.get(id) || null); }
+
+// Small copy of a saved event, so it still shows (and can be reminded about)
+// after it drops out of the daily feed.
+function snapshot(ev){
+  return {
+    id: eventId(ev), name: String(ev.name || '').slice(0,160), link: ev.link, source: ev.source || null,
+    org: String(ev.org || '').slice(0,120), venue: String(ev.venue || '').slice(0,140),
+    city: ev.city || '', state: ev.state || '', mode: ev.mode || '', type: ev.type || 'Hackathon',
+    startDate: ev.startDate, endDate: ev.endDate, regDeadline: ev.regDeadline, datesApprox: !!ev.datesApprox,
+    lat: ev.lat, lng: ev.lng, online: !!ev.online, fee: ev.fee || '', prize: ev.prize || '', teamSize: ev.teamSize || ''
+  };
+}
+
+const SAVED_KEY = 'hacktrail_saved';
+let SAVED = new Map();
+try{ JSON.parse(localStorage.getItem(SAVED_KEY) || '[]').forEach(e => e && e.id && SAVED.set(e.id, e)); }catch(e){}
+function persistSavedLocal(){ localStorage.setItem(SAVED_KEY, JSON.stringify([...SAVED.values()])); }
+
+async function toggleSave(id){
+  const status = document.getElementById('notifyStatus');
+  if(SAVED.has(id)){
+    SAVED.delete(id); persistSavedLocal();
+    if(AUTH.user){ const {error} = await AUTH.client.from('saved_events').delete().eq('event_id', id); if(error) console.warn(error); }
+  } else {
+    const ev = findEvent(id); if(!ev) return;
+    const snap = snapshot(ev);
+    SAVED.set(id, snap); persistSavedLocal();
+    if(AUTH.user){
+      const {error} = await AUTH.client.from('saved_events').upsert({user_id: AUTH.user.id, event_id: id, event: snap});
+      if(error){ console.warn(error); status.textContent = "Saved on this device. Couldn't sync to your account just now."; }
+      else if(AUTH.profile && !AUTH.profile.reminders_enabled){ status.textContent = "Saved. Turn on deadline reminders below to get an email before it closes."; }
+    } else if(AUTH.enabled && SAVED.size === 1){
+      status.textContent = "Saved on this device. Sign in below to get an email before the deadline.";
+    }
+  }
+  render();
+}
+
+function saveButtonHtml(ev){
+  const id = eventId(ev), on = SAVED.has(id);
+  return `<button class="action save-btn${on?' on':''}" data-id="${esc(id)}" onclick="toggleSave(this.dataset.id)">${on ? '★ Saved' : '☆ Save'}</button>`;
+}
+
+function daysUntil(iso){
+  if(!iso) return null;
+  const a = new Date(TODAY_ISO + 'T00:00:00'), b = new Date(iso + 'T00:00:00');
+  return Math.round((b - a) / 864e5);
+}
+function countdownHtml(ev){
+  if(ev.closed) return '';
+  const d = daysUntil(ev.regDeadline);
+  if(d === null || d < 0) return '';
+  const text = d === 0 ? 'Closes today' : d === 1 ? 'Closes tomorrow' : `${d} days left`;
+  const cls = d <= 2 ? 'soon' : d <= 7 ? 'week' : '';
+  return `<div class="countdown ${cls}">${text}</div>`;
+}
+
+function ymd(iso, addDays){ const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + (addDays||0)); return d.toISOString().slice(0,10).replace(/-/g,''); }
+function googleCalUrl(ev){
+  const p = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: `Apply: ${ev.name}`,
+    dates: `${ymd(ev.regDeadline)}/${ymd(ev.regDeadline, 1)}`,
+    details: `Last date to apply for ${ev.name}.\n${safeLink(ev.link)}\n\nFrom HackTrail`,
+    location: ev.online ? 'Online' : (ev.venue || ev.city || '')
+  });
+  return `https://calendar.google.com/calendar/render?${p.toString()}`;
+}
+function icsEscape(t){ return String(t || '').replace(/[\\;,]/g, m => '\\' + m).replace(/\r?\n/g, '\\n'); }
+function downloadIcs(id){
+  const ev = findEvent(id); if(!ev) return;
+  const stamp = new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+Z$/,'Z');
+  const lines = [
+    'BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//HackTrail//EN','CALSCALE:GREGORIAN','BEGIN:VEVENT',
+    `UID:${icsEscape(id)}-deadline@hacktrail`, `DTSTAMP:${stamp}`,
+    `DTSTART;VALUE=DATE:${ymd(ev.regDeadline)}`, `DTEND;VALUE=DATE:${ymd(ev.regDeadline,1)}`,
+    `SUMMARY:${icsEscape('Apply: ' + ev.name)}`,
+    `DESCRIPTION:${icsEscape('Last date to apply. ' + safeLink(ev.link))}`,
+    `URL:${icsEscape(safeLink(ev.link))}`,
+    'BEGIN:VALARM','TRIGGER:-P2D','ACTION:DISPLAY',`DESCRIPTION:${icsEscape(ev.name + ' closes in 2 days')}`,'END:VALARM',
+    'END:VEVENT','END:VCALENDAR'
+  ];
+  const blob = new Blob([lines.join('\r\n')], {type:'text/calendar'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = (slugify(ev.name) || 'event') + '-deadline.ics';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+function renderSaved(base){
+  const section = document.getElementById('savedSection');
+  const grid = document.getElementById('savedGrid');
+  const items = [...SAVED.keys()].map(id => {
+    const live = EVENTS.find(e => eventId(e) === id);
+    return live || normalizeLiveEvent(SAVED.get(id));
+  }).filter(e => e && e.name);
+  section.style.display = items.length ? '' : 'none';
+  grid.innerHTML = '';
+  document.getElementById('savedCount').textContent = `${items.length} saved`;
+  items.sort((a,b) => String(a.regDeadline).localeCompare(String(b.regDeadline)));
+  items.forEach((ev,i) => {
+    const ended = (ev.endDate || ev.startDate) < TODAY_ISO;
+    const withD = {...ev, distance: haversine(base.lat, base.lng, ev.lat, ev.lng)};
+    grid.insertAdjacentHTML('beforeend', ended ? pastCardHtml(withD, i) : cardHtml(withD, base, i));
+  });
+}
+
+/* ============== ACCOUNTS (Supabase email login) ============== */
+const CFG = window.HACKTRAIL_CONFIG || {};
+const AUTH = { enabled: !!(CFG.supabaseUrl && CFG.supabaseAnonKey), client: null, user: null, profile: null, sent: false };
+
+function renderAccount(){
+  const body = document.getElementById('accountBody');
+  if(!AUTH.enabled){
+    body.innerHTML = `<div class="fine">Saved events stay in this browser. Email sign-in and reminders switch on once the site's account service is set up.</div>`;
+    return;
+  }
+  if(!AUTH.user){
+    body.innerHTML = AUTH.sent
+      ? `<div class="who">Check your inbox for a sign-in link from HackTrail. Open it on this device.</div>
+         <div class="row"><button class="btn" onclick="AUTH.sent=false; renderAccount();">Use another email</button></div>`
+      : `<div class="notify-row">
+           <input type="email" id="loginEmail" placeholder="you@example.com" autocomplete="email">
+           <button class="btn btn-gold" id="loginBtn" onclick="sendLoginLink()">Email me a sign-in link</button>
+         </div>
+         <div class="fine">No password. We only email you if you turn reminders on.</div>`;
+    return;
+  }
+  const p = AUTH.profile || {};
+  const digestFilters = [p.digest_state, p.digest_category, p.digest_level].filter(x => x && !/^All /.test(x)).join(' · ') || 'all of India, every category';
+  body.innerHTML = `
+    <div class="who">Signed in as ${esc(AUTH.user.email)}</div>
+    <label class="check"><input type="checkbox" id="remToggle" ${p.reminders_enabled?'checked':''} onchange="updateProfile({reminders_enabled:this.checked})"> Email me 3 days and 1 day before a saved event's deadline</label>
+    <label class="check" style="padding-top:0;"><input type="checkbox" id="digToggle" ${p.digest_enabled?'checked':''} onchange="updateProfile({digest_enabled:this.checked})"> Monday email with new events for: ${esc(digestFilters)}</label>
+    <div class="row">
+      <button class="btn" onclick="useFiltersForDigest()">Use my current filters for the Monday email</button>
+      <button class="btn btn-ghost" onclick="signOut()">Sign out</button>
+    </div>
+    <div class="fine">Every email has a one-click unsubscribe link.</div>`;
+}
+
+function loadScript(src){
+  return new Promise((resolve, reject) => {
+    const el = document.createElement('script'); el.src = src; el.onload = resolve; el.onerror = () => reject(new Error('failed to load ' + src));
+    document.head.appendChild(el);
+  });
+}
+
+async function initAuth(){
+  renderAccount();
+  if(!AUTH.enabled) return;
+  try{
+    await loadScript('vendor/supabase-2.121.0.js');
+    AUTH.client = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { auth: { persistSession: true, detectSessionInUrl: true, flowType: 'pkce' } });
+    AUTH.client.auth.onAuthStateChange((_event, session) => { onSession(session); });
+    const { data } = await AUTH.client.auth.getSession();
+    await onSession(data.session);
+  }catch(err){
+    console.warn('Account service unavailable', err);
+    document.getElementById('accountBody').innerHTML = `<div class="fine">Sign-in is unavailable right now. Your saved events are still kept in this browser.</div>`;
+  }
+}
+
+let lastUserId = null;
+async function onSession(session){
+  AUTH.user = session ? session.user : null;
+  if(!AUTH.user){ AUTH.profile = null; lastUserId = null; renderAccount(); return; }
+  if(lastUserId === AUTH.user.id){ renderAccount(); return; }
+  lastUserId = AUTH.user.id;
+  // Clean the sign-in code out of the address bar.
+  if(/[?&]code=/.test(location.search)){
+    const u = new URL(location.href); u.searchParams.delete('code'); history.replaceState(null, '', u.pathname + u.search + u.hash);
+  }
+  const { data: prof } = await AUTH.client.from('profiles').select('*').eq('id', AUTH.user.id).maybeSingle();
+  AUTH.profile = prof || null;
+  // Merge: anything saved on this device goes up, anything in the account comes down.
+  const { data: rows, error } = await AUTH.client.from('saved_events').select('event_id, event');
+  if(!error){
+    const remote = new Map((rows || []).map(r => [r.event_id, r.event]));
+    const toUpload = [...SAVED.values()].filter(e => !remote.has(e.id)).map(e => ({user_id: AUTH.user.id, event_id: e.id, event: e}));
+    if(toUpload.length){ const r = await AUTH.client.from('saved_events').upsert(toUpload); if(r.error) console.warn(r.error); }
+    remote.forEach((ev, id) => { if(ev && ev.name) SAVED.set(id, {...ev, id}); });
+    persistSavedLocal();
+  }
+  renderAccount(); render();
+}
+
+async function sendLoginLink(){
+  const status = document.getElementById('notifyStatus');
+  const email = (document.getElementById('loginEmail').value || '').trim();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ status.textContent = "Enter a valid email first."; return; }
+  const btn = document.getElementById('loginBtn'); btn.disabled = true;
+  const { error } = await AUTH.client.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+  btn.disabled = false;
+  if(error){ status.textContent = "Couldn't send the link: " + error.message; return; }
+  AUTH.sent = true; status.textContent = ""; renderAccount();
+}
+
+async function updateProfile(patch){
+  const status = document.getElementById('notifyStatus');
+  const { data, error } = await AUTH.client.from('profiles').update({...patch, updated_at: new Date().toISOString()}).eq('id', AUTH.user.id).select().maybeSingle();
+  if(error){ status.textContent = "Couldn't save that setting. Try again."; console.warn(error); renderAccount(); return; }
+  AUTH.profile = data || {...AUTH.profile, ...patch};
+  status.textContent = patch.reminders_enabled === true ? "Reminders on. You'll get an email 3 days and 1 day before each saved deadline."
+    : patch.digest_enabled === true ? "Monday email on." : "Saved.";
+  renderAccount();
+}
+
+function useFiltersForDigest(){
+  updateProfile({
+    digest_state: activeState,
+    digest_category: document.getElementById('categorySelect').value,
+    digest_level: document.getElementById('levelSelect').value
+  });
+}
+
+async function signOut(){
+  await AUTH.client.auth.signOut();
+  document.getElementById('notifyStatus').textContent = "Signed out. Saved events stay in this browser.";
+}
+
+function base0(){ return origin || DEFAULT_ORIGIN; }
+
+function matchesExtraFilters(ev){
+  const mode = document.getElementById('modeSelect').value;
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  const freeOnly = document.getElementById('freeOnly').checked;
+  if(mode !== "All Modes" && ev.mode !== mode && !(mode === "Online" && ev.mode === "Hybrid")) return false;
+  if(freeOnly && !/^free/i.test(String(ev.fee || ''))) return false;
+  if(q){
+    const hay = [ev.name, ev.org, ev.venue, ev.city, ev.state, ev.category, ev.source].join(' ').toLowerCase();
+    if(!q.split(/\s+/).every(w => hay.includes(w))) return false;
+  }
+  return true;
+}
+
 function render(){
   const nationalGrid = document.getElementById('nationalGrid');
   const stateGrid = document.getElementById('stateGrid');
@@ -1169,9 +1422,11 @@ function render(){
     (ev.endDate || ev.startDate) >= TODAY_ISO &&
     overlaps(ev.startDate, ev.endDate, from, to) &&
     (level === "All Levels" || ev.level === level) &&
-    (category === "All Categories" || ev.category === category)
+    (category === "All Categories" || ev.category === category) &&
+    matchesExtraFilters(ev)
   );
-  const base = origin || DEFAULT_ORIGIN;
+  renderSaved(base0());
+  const base = base0();
 
   const withDistance = pool.map(ev => ({...ev, distance: haversine(base.lat, base.lng, ev.lat, ev.lng)}));
 
@@ -1269,6 +1524,10 @@ document.querySelectorAll('input[type=date]').forEach(inp=>{
 });
 document.getElementById('levelSelect').addEventListener('change', render);
 document.getElementById('categorySelect').addEventListener('change', render);
+document.getElementById('modeSelect').addEventListener('change', render);
+document.getElementById('freeOnly').addEventListener('change', render);
+let searchTimer = null;
+document.getElementById('searchInput').addEventListener('input', ()=>{ clearTimeout(searchTimer); searchTimer = setTimeout(render, 200); });
 
 /* restore saved theme */
 if(localStorage.getItem('hacktrail_theme') === 'light'){
@@ -1308,6 +1567,7 @@ document.addEventListener('keydown', e=>{
 populateStateSelect();
 applySharedFiltersFromUrl();
 loadEvents().then(render);
+initAuth();
 render(); // immediate paint on fallback data while loadEvents() resolves
 </script>
 </body>

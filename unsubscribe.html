@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Unsubscribe — HackTrail</title>
+<style>
+  body{margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; background:#0A0B0F; color:#EDEEF2; font-family:Inter, system-ui, sans-serif;}
+  .box{max-width:440px; padding:32px; border:1px solid rgba(255,255,255,0.09); border-radius:16px; background:rgba(255,255,255,0.045); text-align:center;}
+  h1{font-size:22px; margin:0 0 12px;} p{color:#888D9C; line-height:1.6; font-size:14px;}
+  button,a{display:inline-block; margin-top:14px; padding:11px 18px; border-radius:10px; border:none; background:#C9A24B; color:#1C1608; font-weight:700; font-size:14px; cursor:pointer; text-decoration:none;}
+  a.plain{background:transparent; color:#C9A24B; border:1px solid #5A4C29;}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>Stop HackTrail emails?</h1>
+  <p id="msg">This turns off deadline reminders and the Monday email for your account.</p>
+  <button id="go">Unsubscribe</button>
+  <div><a class="plain" href="./">Back to HackTrail</a></div>
+</div>
+<script src="config.js"></script>
+<script>
+  const CFG = window.HACKTRAIL_CONFIG || {};
+  const token = new URLSearchParams(location.search).get('token') || '';
+  const msg = document.getElementById('msg'), btn = document.getElementById('go');
+  const valid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token);
+  if(!valid || !CFG.supabaseUrl){ msg.textContent = "This unsubscribe link looks incomplete. Sign in on HackTrail to turn emails off there."; btn.style.display = 'none'; }
+  // One click on the button (not just opening the link), so mail scanners
+  // that open links can't unsubscribe people by accident.
+  btn.addEventListener('click', async () => {
+    btn.disabled = true;
+    try{
+      const res = await fetch(CFG.supabaseUrl.replace(/\/$/, '') + '/rest/v1/rpc/unsubscribe', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', apikey: CFG.supabaseAnonKey, authorization: 'Bearer ' + CFG.supabaseAnonKey },
+        body: JSON.stringify({ token })
+      });
+      const ok = res.ok && (await res.json()) === true;
+      msg.textContent = ok ? "Done. You won't get HackTrail emails anymore. You can turn them back on any time after signing in." : "That link didn't match an account. It may already be unsubscribed.";
+      btn.style.display = 'none';
+    }catch(e){ msg.textContent = "Couldn't reach the server. Try again in a minute."; btn.disabled = false; }
+  });
+</script>
+</body>
+</html>

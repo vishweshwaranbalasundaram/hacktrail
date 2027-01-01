@@ -1,0 +1,13 @@
+{
+  "name": "hacktrail",
+  "private": true,
+  "type": "module",
+  "description": "Scripts for HackTrail's daily data refresh and reminder emails. The site itself needs no build.",
+  "scripts": {
+    "refresh": "node fetch-events.mjs",
+    "reminders": "node send-reminders.mjs"
+  },
+  "dependencies": {
+    "nodemailer": "11.4.1"
+  }
+}
