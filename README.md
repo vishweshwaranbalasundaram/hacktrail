@@ -18,14 +18,15 @@ HackTrail is a single-page finder for hackathons and tech events across India �
 - **Multi-platform live search** — when no dedicated event is verified for a state, direct scoped search links open for Unstop, Devfolio, HackerEarth, and Reskilll.
 - **Shareable filter links** — "Copy share link" encodes state/date/level/category into the URL so a filtered view can be bookmarked or sent to someone else.
 - **Save events** — tap ☆ Save on any card; saved events get their own section at the top.
-- **Email login + reminders** — sign in with a one-time email link (Supabase). Opt in to reminders 3 days and 1 day before a saved event's deadline, and a Monday email with new events for your filters. Every email has an unsubscribe link. Setup: [docs/accounts-setup.md](docs/accounts-setup.md).
+- **Accounts** — sign in with email + password, a 6-digit email code or a magic link; forgot/reset password; profile settings (college, city, state, interests, password, delete account). Built on Supabase Auth.
+- **Email reminders** — opt in to reminders 3 days and 1 day before a saved event's deadline, and a Monday email with new events for your filters. Every email has an unsubscribe link. Setup: [docs/accounts-setup.md](docs/accounts-setup.md).
 - **Deadline countdown** — "Closes today", "3 days left" on every card.
 - **Add to calendar** — put any deadline in Google Calendar or download an .ics file (with a 2-day alarm).
 - **Search, mode and free-entry filters** — find by name, college or city; online/offline; free only.
 - **Past events** — anything that's already wrapped up gets its own section with a "Notify me when this returns" prompt.
 - **Road trip estimates** — rough one-way fuel/bus/train cost and a budget-stay ballpark per event, alongside real Google Maps directions and bus/train search links.
 - **Social proof** — a lightweight "I'm interested" counter per event, stored per-browser.
-- **Light/dark theme toggle**, card entrance animation, and a `G` keyboard shortcut for location sort.
+- **Intro animation** (once per visit, skippable, off for reduced-motion users), **light/dark theme toggle**, card entrance animation, and a `G` keyboard shortcut for location sort.
 
 ## Tech
 

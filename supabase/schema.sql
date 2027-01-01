@@ -36,6 +36,16 @@ create table if not exists public.reminders_sent (
   primary key (user_id, event_id, kind)
 );
 
+-- Profile details (added for the profile settings page).
+alter table public.profiles add column if not exists full_name text check (char_length(full_name) <= 80);
+alter table public.profiles add column if not exists college text check (char_length(college) <= 120);
+alter table public.profiles add column if not exists city text check (char_length(city) <= 60);
+alter table public.profiles add column if not exists home_state text check (char_length(home_state) <= 40);
+alter table public.profiles add column if not exists grad_year int check (grad_year between 2020 and 2040);
+alter table public.profiles add column if not exists preferred_mode text check (preferred_mode in ('Online','Offline'));
+alter table public.profiles add column if not exists interests text[] not null default '{}' check (cardinality(interests) <= 10);
+alter table public.profiles add column if not exists website text check (website ~ '^https://' and char_length(website) <= 200);
+
 alter table public.profiles enable row level security;
 alter table public.saved_events enable row level security;
 alter table public.reminders_sent enable row level security;
@@ -50,7 +60,8 @@ create policy "update own profile" on public.profiles
 -- Users may change only their own email settings, never email/token/id.
 revoke update on public.profiles from anon, authenticated;
 grant select on public.profiles to authenticated;
-grant update (reminders_enabled, digest_enabled, digest_state, digest_category, digest_level, updated_at)
+grant update (reminders_enabled, digest_enabled, digest_state, digest_category, digest_level, updated_at,
+               full_name, college, city, home_state, grad_year, preferred_mode, interests, website)
   on public.profiles to authenticated;
 
 drop policy if exists "own saved events" on public.saved_events;
@@ -63,7 +74,8 @@ revoke all on public.reminders_sent from anon, authenticated;
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
-  insert into public.profiles (id, email) values (new.id, new.email)
+  insert into public.profiles (id, email, full_name)
+  values (new.id, new.email, left(nullif(trim(new.raw_user_meta_data->>'full_name'), ''), 80))
   on conflict (id) do nothing;
   return new;
 end $$;
@@ -87,3 +99,15 @@ end $$;
 revoke all on function public.unsubscribe(uuid) from public;
 grant execute on function public.unsubscribe(uuid) to anon, authenticated;
 revoke all on function public.handle_new_user() from public, anon, authenticated;
+
+-- "Delete my account" on the profile page. Removes the sign-in and, through
+-- the foreign keys above, the profile, saved events and email history.
+create or replace function public.delete_my_account()
+returns void language plpgsql security definer set search_path = public, auth as $$
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  delete from auth.users where id = auth.uid();
+end $$;
+
+revoke all on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;

@@ -287,8 +287,22 @@
   .interest-btn.on{border-color:var(--gold-dim); color:var(--gold);}
   .interest-count{font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--muted);}
 </style>
+<link rel="stylesheet" href="css/account.css">
 </head>
 <body>
+<div id="splash" aria-hidden="true">
+  <svg class="trail-svg" viewBox="0 0 520 150">
+    <defs><mask id="trailMask"><path class="trail-mask" d="M20 110 C 110 20, 170 140, 260 80 S 420 30, 500 60"/></mask></defs>
+    <path class="trail-path" mask="url(#trailMask)" d="M20 110 C 110 20, 170 140, 260 80 S 420 30, 500 60"/>
+    <g class="pin p1"><path d="M110 58 c-9 0 -15 7 -15 15 c0 11 15 25 15 25 s15 -14 15 -25 c0 -8 -6 -15 -15 -15z" fill="#7FA8D9"/><circle cx="110" cy="73" r="5" fill="#0A0B0F"/></g>
+    <g class="pin p2"><path d="M260 40 c-9 0 -15 7 -15 15 c0 11 15 25 15 25 s15 -14 15 -25 c0 -8 -6 -15 -15 -15z" fill="#B9A4E8"/><circle cx="260" cy="55" r="5" fill="#0A0B0F"/></g>
+    <g class="pin p3"><circle class="pulse" cx="500" cy="60" r="6" fill="none" stroke="#C9A24B" stroke-width="2"/><path d="M500 20 c-10 0 -17 8 -17 17 c0 12 17 28 17 28 s17 -16 17 -28 c0 -9 -7 -17 -17 -17z" fill="#C9A24B"/><circle cx="500" cy="37" r="6" fill="#0A0B0F"/></g>
+  </svg>
+  <div class="word"><span style="animation-delay:1.00s">H</span><span style="animation-delay:1.07s">A</span><span style="animation-delay:1.14s">C</span><span style="animation-delay:1.21s">K</span><span class="gold" style="animation-delay:1.28s">T</span><span class="gold" style="animation-delay:1.35s">R</span><span class="gold" style="animation-delay:1.42s">A</span><span class="gold" style="animation-delay:1.49s">I</span><span class="gold" style="animation-delay:1.56s">L</span></div>
+  <div class="tagline">Every hackathon. One trail.</div>
+  <button class="skip" type="button">Tap to skip</button>
+</div>
+<script src="js/intro.js"></script>
 <div class="glow-a"></div><div class="glow-b"></div><div class="glow-c"></div>
 
 <div class="wrap">
@@ -298,12 +312,14 @@
     <div style="display:flex; align-items:center;">
       <div class="nav-status"><span class="dot" id="navDot"></span> <span id="navStatusText">LOADING LIVE DATA…</span></div>
       <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()">Light mode</button>
+      <button class="nav-account signed-out" id="navAccountBtn" type="button">Sign in</button>
     </div>
   </nav>
 
   <div class="hero">
     <div class="hero-eyebrow">Hackathon &amp; Tech Event Finder — India</div>
     <h1>Find what's worth applying to, and exactly how to get there.</h1>
+    <div class="hero-trail" aria-hidden="true"></div>
     <p>Select your state, or let HackTrail use your location to sort every hackathon and tech event by distance. Set your own date window instead of a fixed 30 days, and see the real application deadline for each one.</p>
     <p style="margin-top:14px;"><a href="#tamilnadu" id="tnJumpLink" style="color:var(--gold); font-family:'IBM Plex Mono',monospace; font-size:12.5px; letter-spacing:.5px; text-decoration:none; border-bottom:1px solid var(--gold-dim); padding-bottom:2px;">Jump straight to Tamil Nadu events →</a></p>
   </div>
@@ -445,6 +461,7 @@
 </div>
 
 <script src="config.js"></script>
+<script src="js/account.js"></script>
 <script>
 /* ============== DATA ==============
    Hand-verified against each organiser's own official page.
@@ -1274,120 +1291,6 @@ function renderSaved(base){
     const withD = {...ev, distance: haversine(base.lat, base.lng, ev.lat, ev.lng)};
     grid.insertAdjacentHTML('beforeend', ended ? pastCardHtml(withD, i) : cardHtml(withD, base, i));
   });
-}
-
-/* ============== ACCOUNTS (Supabase email login) ============== */
-const CFG = window.HACKTRAIL_CONFIG || {};
-const AUTH = { enabled: !!(CFG.supabaseUrl && CFG.supabaseAnonKey), client: null, user: null, profile: null, sent: false };
-
-function renderAccount(){
-  const body = document.getElementById('accountBody');
-  if(!AUTH.enabled){
-    body.innerHTML = `<div class="fine">Saved events stay in this browser. Email sign-in and reminders switch on once the site's account service is set up.</div>`;
-    return;
-  }
-  if(!AUTH.user){
-    body.innerHTML = AUTH.sent
-      ? `<div class="who">Check your inbox for a sign-in link from HackTrail. Open it on this device.</div>
-         <div class="row"><button class="btn" onclick="AUTH.sent=false; renderAccount();">Use another email</button></div>`
-      : `<div class="notify-row">
-           <input type="email" id="loginEmail" placeholder="you@example.com" autocomplete="email">
-           <button class="btn btn-gold" id="loginBtn" onclick="sendLoginLink()">Email me a sign-in link</button>
-         </div>
-         <div class="fine">No password. We only email you if you turn reminders on.</div>`;
-    return;
-  }
-  const p = AUTH.profile || {};
-  const digestFilters = [p.digest_state, p.digest_category, p.digest_level].filter(x => x && !/^All /.test(x)).join(' · ') || 'all of India, every category';
-  body.innerHTML = `
-    <div class="who">Signed in as ${esc(AUTH.user.email)}</div>
-    <label class="check"><input type="checkbox" id="remToggle" ${p.reminders_enabled?'checked':''} onchange="updateProfile({reminders_enabled:this.checked})"> Email me 3 days and 1 day before a saved event's deadline</label>
-    <label class="check" style="padding-top:0;"><input type="checkbox" id="digToggle" ${p.digest_enabled?'checked':''} onchange="updateProfile({digest_enabled:this.checked})"> Monday email with new events for: ${esc(digestFilters)}</label>
-    <div class="row">
-      <button class="btn" onclick="useFiltersForDigest()">Use my current filters for the Monday email</button>
-      <button class="btn btn-ghost" onclick="signOut()">Sign out</button>
-    </div>
-    <div class="fine">Every email has a one-click unsubscribe link.</div>`;
-}
-
-function loadScript(src){
-  return new Promise((resolve, reject) => {
-    const el = document.createElement('script'); el.src = src; el.onload = resolve; el.onerror = () => reject(new Error('failed to load ' + src));
-    document.head.appendChild(el);
-  });
-}
-
-async function initAuth(){
-  renderAccount();
-  if(!AUTH.enabled) return;
-  try{
-    await loadScript('vendor/supabase-2.121.0.js');
-    AUTH.client = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { auth: { persistSession: true, detectSessionInUrl: true, flowType: 'pkce' } });
-    AUTH.client.auth.onAuthStateChange((_event, session) => { onSession(session); });
-    const { data } = await AUTH.client.auth.getSession();
-    await onSession(data.session);
-  }catch(err){
-    console.warn('Account service unavailable', err);
-    document.getElementById('accountBody').innerHTML = `<div class="fine">Sign-in is unavailable right now. Your saved events are still kept in this browser.</div>`;
-  }
-}
-
-let lastUserId = null;
-async function onSession(session){
-  AUTH.user = session ? session.user : null;
-  if(!AUTH.user){ AUTH.profile = null; lastUserId = null; renderAccount(); return; }
-  if(lastUserId === AUTH.user.id){ renderAccount(); return; }
-  lastUserId = AUTH.user.id;
-  // Clean the sign-in code out of the address bar.
-  if(/[?&]code=/.test(location.search)){
-    const u = new URL(location.href); u.searchParams.delete('code'); history.replaceState(null, '', u.pathname + u.search + u.hash);
-  }
-  const { data: prof } = await AUTH.client.from('profiles').select('*').eq('id', AUTH.user.id).maybeSingle();
-  AUTH.profile = prof || null;
-  // Merge: anything saved on this device goes up, anything in the account comes down.
-  const { data: rows, error } = await AUTH.client.from('saved_events').select('event_id, event');
-  if(!error){
-    const remote = new Map((rows || []).map(r => [r.event_id, r.event]));
-    const toUpload = [...SAVED.values()].filter(e => !remote.has(e.id)).map(e => ({user_id: AUTH.user.id, event_id: e.id, event: e}));
-    if(toUpload.length){ const r = await AUTH.client.from('saved_events').upsert(toUpload); if(r.error) console.warn(r.error); }
-    remote.forEach((ev, id) => { if(ev && ev.name) SAVED.set(id, {...ev, id}); });
-    persistSavedLocal();
-  }
-  renderAccount(); render();
-}
-
-async function sendLoginLink(){
-  const status = document.getElementById('notifyStatus');
-  const email = (document.getElementById('loginEmail').value || '').trim();
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ status.textContent = "Enter a valid email first."; return; }
-  const btn = document.getElementById('loginBtn'); btn.disabled = true;
-  const { error } = await AUTH.client.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
-  btn.disabled = false;
-  if(error){ status.textContent = "Couldn't send the link: " + error.message; return; }
-  AUTH.sent = true; status.textContent = ""; renderAccount();
-}
-
-async function updateProfile(patch){
-  const status = document.getElementById('notifyStatus');
-  const { data, error } = await AUTH.client.from('profiles').update({...patch, updated_at: new Date().toISOString()}).eq('id', AUTH.user.id).select().maybeSingle();
-  if(error){ status.textContent = "Couldn't save that setting. Try again."; console.warn(error); renderAccount(); return; }
-  AUTH.profile = data || {...AUTH.profile, ...patch};
-  status.textContent = patch.reminders_enabled === true ? "Reminders on. You'll get an email 3 days and 1 day before each saved deadline."
-    : patch.digest_enabled === true ? "Monday email on." : "Saved.";
-  renderAccount();
-}
-
-function useFiltersForDigest(){
-  updateProfile({
-    digest_state: activeState,
-    digest_category: document.getElementById('categorySelect').value,
-    digest_level: document.getElementById('levelSelect').value
-  });
-}
-
-async function signOut(){
-  await AUTH.client.auth.signOut();
-  document.getElementById('notifyStatus').textContent = "Signed out. Saved events stay in this browser.";
 }
 
 function base0(){ return origin || DEFAULT_ORIGIN; }
