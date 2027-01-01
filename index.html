@@ -161,6 +161,7 @@
   .tag.mode{color:var(--muted);}
   .tag.closed{color:var(--red); border-color:#5A3128;}
   .tag.verified{color:#7FCB92; border-color:#245C34;}
+  .tag.source-tag{color:#8FB8E8; border-color:#2D4A6B;}
   .tag.level{color:#E8C4A4; border-color:#5A3F28;}
   .tag.category{color:#A4C8E8; border-color:#28425A;}
 
@@ -275,7 +276,7 @@
   <nav>
     <div class="brand">HACK<span>TRAIL</span></div>
     <div style="display:flex; align-items:center;">
-      <div class="nav-status"><span class="dot" id="navDot"></span> <span id="navStatusText">DATASET LAST VERIFIED · 26 JUL 2026</span></div>
+      <div class="nav-status"><span class="dot" id="navDot"></span> <span id="navStatusText">LOADING LIVE DATA…</span></div>
       <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()">Light mode</button>
     </div>
   </nav>
@@ -404,11 +405,16 @@
    Hand-verified against each organiser's own official page.
    type: "Hackathon" | "Workshop" | "Conference"
    No contact detail is included unless confirmed on the official source. */
-/* LIVE_DATA_URL: point this at a published Google Sheet turned into JSON
-   via https://opensheet.elk.sh/<SHEET_ID>/<TAB_NAME> (see the deployment
-   guide for the exact column headers the sheet needs). Leave the
-   placeholder in place to run on the hand-verified fallback data only. */
-const LIVE_DATA_URL = "https://opensheet.elk.sh/YOUR_SHEET_ID/Events";
+/* LIVE DATA: scripts/fetch-events.mjs runs every morning (GitHub Action
+   .github/workflows/refresh-events.yml) and writes data/events.json with
+   open listings from Unstop, Devfolio and Devpost. The page reads the
+   newest copy straight from GitHub (so it updates without a redeploy),
+   falls back to the copy bundled with the deploy, and if both fail, to
+   the hand-verified list below. */
+const LIVE_DATA_URLS = [
+  "https://raw.githubusercontent.com/vishweshwaranbalasundaram/hacktrail/main/data/events.json",
+  "data/events.json"
+];
 
 const FALLBACK_EVENTS = [
   {
@@ -737,52 +743,83 @@ const FALLBACK_EVENTS = [
   }
 ];
 
-let EVENTS = FALLBACK_EVENTS;
+const TODAY_ISO = new Date().toISOString().slice(0,10);
+const PAST_WINDOW_DAYS = 60;
+function daysAgoIso(n){ const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0,10); }
 
-function parseBool(v){ return String(v).trim().toUpperCase() === "TRUE"; }
+// Hand-verified events stay in the mix until they end (and show under
+// "Past events" for a while after); anything older is dropped.
+function curatedEvents(){
+  const cutoff = daysAgoIso(PAST_WINDOW_DAYS);
+  return FALLBACK_EVENTS.filter(e => (e.endDate || e.startDate) >= cutoff);
+}
 
-function normalizeLiveRow(row){
+let EVENTS = curatedEvents();
+let LIVE_META = null;
+
+function esc(v){
+  return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function safeLink(u){
+  try{ const url = new URL(u, location.href); return url.protocol === 'https:' ? url.href : '#'; }catch(e){ return '#'; }
+}
+
+function normalizeLiveEvent(e){
   return {
-    name: row.name, org: row.org, type: row.type, venue: row.venue,
-    city: row.city, state: row.state,
-    lat: parseFloat(row.lat), lng: parseFloat(row.lng),
-    startDate: row.startDate, endDate: row.endDate || row.startDate,
-    regDeadline: row.regDeadline, mode: row.mode,
-    prize: row.prize, teamSize: row.teamSize, fee: row.fee,
-    contactEmail: row.contactEmail || null,
-    contactPhone: row.contactPhone || null,
-    link: row.link, note: row.note || null,
-    level: row.level || "Intermediate",
-    category: row.category || "General",
-    accommodation: {
-      provided: parseBool(row.accommodation_provided),
-      detail: row.accommodation_detail || null
-    },
-    verified: parseBool(row.verified),
-    closed: parseBool(row.closed)
+    name: e.name, org: e.org || '', type: e.type || 'Hackathon', venue: e.venue || '',
+    city: e.city || '', state: e.state || 'All India',
+    lat: Number(e.lat), lng: Number(e.lng),
+    startDate: e.startDate, endDate: e.endDate || e.startDate,
+    regDeadline: e.regDeadline || e.endDate || e.startDate,
+    mode: e.mode || (e.online ? 'Online' : 'Offline'),
+    prize: e.prize || 'See the official page', teamSize: e.teamSize || 'See official page', fee: e.fee || 'See official page',
+    contactEmail: null, contactPhone: null,
+    link: e.link, note: e.note || null,
+    level: e.level || 'Intermediate', category: e.category || 'General',
+    accommodation: {provided:false},
+    verified: false, closed: (e.regDeadline || e.endDate) < TODAY_ISO,
+    online: !!e.online, source: e.source || null, approxLocation: !!e.approxLocation
   };
+}
+
+async function fetchLive(url){
+  const res = await fetch(url, {cache:"no-store"});
+  if(!res.ok) throw new Error("bad status " + res.status);
+  const j = await res.json();
+  if(!j || !Array.isArray(j.events)) throw new Error("bad payload");
+  return j;
+}
+
+function fmtUpdated(iso){
+  const d = new Date(iso);
+  return d.toLocaleString('en-IN', {day:'numeric', month:'short', hour:'numeric', minute:'2-digit', timeZone:'Asia/Kolkata'}).toUpperCase();
 }
 
 async function loadEvents(){
   const dot = document.getElementById('navDot');
   const label = document.getElementById('navStatusText');
-  if(!LIVE_DATA_URL || LIVE_DATA_URL.includes("YOUR_SHEET_ID")){
-    return; // not configured yet — run on the hand-verified fallback set
+  const results = await Promise.allSettled(LIVE_DATA_URLS.map(fetchLive));
+  const good = results.filter(r => r.status === 'fulfilled' && r.value.updatedAt).map(r => r.value)
+    .sort((a,b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+  if(!good.length){
+    console.warn("Live data unavailable, showing the hand-verified dataset only.", results);
+    if(label) label.textContent = "LIVE FEED OFFLINE · SHOWING HAND-VERIFIED LIST";
+    return;
   }
-  try{
-    const res = await fetch(LIVE_DATA_URL, {cache:"no-store"});
-    if(!res.ok) throw new Error("bad status " + res.status);
-    const rows = await res.json();
-    const parsed = rows.map(normalizeLiveRow).filter(e => e.name && !isNaN(e.lat) && !isNaN(e.lng));
-    if(parsed.length){
-      EVENTS = parsed;
-      if(label) label.textContent = "LIVE DATA · SYNCED JUST NOW";
-      if(dot) dot.style.background = "#7FCB92";
-    }
-  }catch(err){
-    console.warn("Live data fetch failed, falling back to hand-verified dataset:", err);
-    if(label) label.textContent = "DATASET LAST VERIFIED · 26 JUL 2026 (offline cache)";
+  const data = good[0];
+  LIVE_META = data;
+  const live = data.events.map(normalizeLiveEvent)
+    .filter(e => e.name && e.link && e.startDate && !isNaN(e.lat) && !isNaN(e.lng) && e.endDate >= TODAY_ISO);
+  const curated = curatedEvents();
+  const curatedKeys = new Set(curated.map(e => e.name.toLowerCase().replace(/[^a-z0-9]/g,'')));
+  EVENTS = [...curated, ...live.filter(e => !curatedKeys.has(e.name.toLowerCase().replace(/[^a-z0-9]/g,'')))];
+  const ageHours = (Date.now() - new Date(data.updatedAt).getTime()) / 36e5;
+  const failed = Object.entries(data.sources || {}).filter(([,v]) => !v.ok).map(([k]) => k);
+  if(label){
+    label.textContent = `LIVE DATA · UPDATED ${fmtUpdated(data.updatedAt)} IST`;
+    label.title = Object.entries(data.sources || {}).map(([k,v]) => `${k}: ${v.count} events${v.ok ? '' : ' (kept from last good run)'}`).join(' · ');
   }
+  if(dot) dot.style.background = (ageHours > 48 || failed.length) ? "#E0B45A" : "#7FCB92";
 }
 
 const ALL_INDIA_STATES = [
@@ -884,7 +921,7 @@ function roadTripBlock(ev){
 }
 
 function interestBlock(ev){
-  const id = 'interest_' + slugify(ev.name);
+  const id = 'interest_' + (slugify(ev.name) || 'event') ;
   const votedKey = 'hacktrail_voted';
   const voted = JSON.parse(localStorage.getItem(votedKey) || '{}');
   const count = parseInt(localStorage.getItem(id) || '0', 10);
@@ -918,11 +955,11 @@ function toggleInterest(id, btn){
 
 function accommodationBlock(ev, base){
   if(ev.accommodation && ev.accommodation.provided){
-    return `<div class="note-line" style="border-left-color:#245C34;"><strong style="color:#7FCB92;">Accommodation available:</strong> ${ev.accommodation.detail}</div>`;
+    return `<div class="note-line" style="border-left-color:#245C34;"><strong style="color:#7FCB92;">Accommodation available:</strong> ${esc(ev.accommodation.detail)}</div>`;
   }
   const bookingUrl = `https://www.booking.com/searchresults.html?ss=${encodeURIComponent(ev.city)}`;
   const oyoUrl = `https://www.oyorooms.com/search?location=${encodeURIComponent(ev.city)}`;
-  return `<div class="note-line">No accommodation provided by the organiser. Nearest budget-to-mid stays near ${ev.city}:</div>
+  return `<div class="note-line">No accommodation provided by the organiser. Nearest budget-to-mid stays near ${esc(ev.city)}:</div>
     <div class="card-actions" style="border-top:none; padding-top:0; margin-top:-8px; margin-bottom:14px;">
       <a class="action" href="${bookingUrl}" target="_blank">Stays on Booking.com</a>
       <a class="action" href="${oyoUrl}" target="_blank">Budget rooms on OYO</a>
@@ -931,6 +968,7 @@ function accommodationBlock(ev, base){
 
 function cardHtml(ev, base, index){
   const delay = Math.min((index || 0) * 0.12, 2.3);
+  const link = safeLink(ev.link);
   const mapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(base.name)}&destination=${encodeURIComponent(ev.city)}&travelmode=driving`;
   const redbusUrl = `https://www.redbus.in/bus-tickets/${slugify(base.name)}-to-${slugify(ev.city)}`;
   const trainUrl = `https://www.ixigo.com/search/result/train/${slugify(base.name)}/${slugify(ev.city)}`;
@@ -939,39 +977,40 @@ function cardHtml(ev, base, index){
       <div class="card-top">
         <div style="flex:1; min-width:240px;">
           <div class="tag-row">
-            <span class="tag type-${ev.type.toLowerCase()}">${ev.type}</span>
-            <span class="tag mode">${ev.mode}</span>
-            ${ev.level ? `<span class="tag level">${ev.level}</span>` : ''}
-            ${ev.category ? `<span class="tag category">${ev.category}</span>` : ''}
+            <span class="tag type-${esc(ev.type.toLowerCase())}">${esc(ev.type)}</span>
+            <span class="tag mode">${esc(ev.mode)}</span>
+            ${ev.level ? `<span class="tag level">${esc(ev.level)}</span>` : ''}
+            ${ev.category ? `<span class="tag category">${esc(ev.category)}</span>` : ''}
             ${ev.verified ? '<span class="tag verified">Verified</span>' : ''}
+            ${ev.source ? `<span class="tag source-tag">Live · ${esc(ev.source)}</span>` : ''}
             ${ev.closed ? '<span class="tag closed">Registration closed</span>' : ''}
           </div>
-          <h3 class="cname">${ev.name}</h3>
-          <div class="corg">${ev.org} — ${ev.venue}</div>
+          <h3 class="cname">${esc(ev.name)}</h3>
+          <div class="corg">${esc(ev.org)} — ${esc(ev.venue)}</div>
         </div>
       </div>
 
       <div class="info-grid">
         <div><div class="k">Event dates</div><div class="v">${fmtDate(ev.startDate)}${ev.endDate && ev.endDate!==ev.startDate ? ' – '+fmtDate(ev.endDate) : ''}</div></div>
         <div><div class="k">Last date to apply</div><div class="v deadline">${fmtDate(ev.regDeadline)}</div></div>
-        <div><div class="k">Distance from you</div><div class="v distance">${ev.distance} km</div></div>
-        <div><div class="k">Team size</div><div class="v">${ev.teamSize}</div></div>
-        <div><div class="k">Entry fee</div><div class="v">${ev.fee}</div></div>
-        <div><div class="k">Prize</div><div class="v">${ev.prize}</div></div>
+        <div><div class="k">Distance from you</div><div class="v distance">${ev.online ? 'Online — no travel' : (ev.approxLocation ? 'Venue TBA' : ev.distance + ' km')}</div></div>
+        <div><div class="k">Team size</div><div class="v">${esc(ev.teamSize)}</div></div>
+        <div><div class="k">Entry fee</div><div class="v">${esc(ev.fee)}</div></div>
+        <div><div class="k">Prize</div><div class="v">${esc(ev.prize)}</div></div>
         ${ev.contactEmail ? `<div><div class="k">Email</div><div class="v"><a href="mailto:${ev.contactEmail}">${ev.contactEmail}</a></div></div>` : ''}
         ${ev.contactPhone ? `<div><div class="k">Phone</div><div class="v"><a href="tel:${ev.contactPhone.replace(/\s/g,'')}">${ev.contactPhone}</a></div></div>` : ''}
       </div>
 
-      ${ev.note ? `<div class="note-line">${ev.note}</div>` : ''}
-      ${accommodationBlock(ev, base)}
-      ${roadTripBlock(ev)}
+      ${ev.note ? `<div class="note-line">${esc(ev.note)}</div>` : ''}
+      ${ev.online || ev.approxLocation ? '' : accommodationBlock(ev, base)}
+      ${ev.online || ev.approxLocation ? '' : roadTripBlock(ev)}
       ${interestBlock(ev)}
 
       <div class="card-actions">
-        <a class="action primary" href="${ev.link}" target="_blank">Official page</a>
-        <a class="action" href="${mapsUrl}" target="_blank">Directions</a>
+        <a class="action primary" href="${esc(link)}" target="_blank" rel="noopener">Official page</a>
+        ${ev.online || ev.approxLocation ? '' : `<a class="action" href="${mapsUrl}" target="_blank">Directions</a>
         <a class="action" href="${redbusUrl}" target="_blank">Bus options</a>
-        <a class="action" href="${trainUrl}" target="_blank">Train options</a>
+        <a class="action" href="${trainUrl}" target="_blank">Train options</a>`}
       </div>
     </div>`;
 }
@@ -983,19 +1022,19 @@ function pastCardHtml(ev, index){
       <div class="card-top">
         <div style="flex:1; min-width:240px;">
           <div class="tag-row">
-            <span class="tag type-${ev.type.toLowerCase()}">${ev.type}</span>
+            <span class="tag type-${esc(ev.type.toLowerCase())}">${esc(ev.type)}</span>
             <span class="tag closed">Ended</span>
           </div>
-          <h3 class="cname">${ev.name}</h3>
-          <div class="corg">${ev.org} — ${ev.venue}</div>
+          <h3 class="cname">${esc(ev.name)}</h3>
+          <div class="corg">${esc(ev.org)} — ${esc(ev.venue)}</div>
         </div>
       </div>
       <div class="info-grid">
         <div><div class="k">Ran</div><div class="v">${fmtDate(ev.startDate)}${ev.endDate && ev.endDate!==ev.startDate ? ' – '+fmtDate(ev.endDate) : ''}</div></div>
       </div>
       <div class="card-actions">
-        <button class="action primary" onclick="notifyForEvent('${ev.name.replace(/'/g,"\\'")}')">Notify me when this returns</button>
-        <a class="action" href="${ev.link}" target="_blank">Official page</a>
+        <button class="action primary" data-name="${esc(ev.name)}" onclick="notifyForEvent(this.dataset.name)">Notify me when this returns</button>
+        <a class="action" href="${esc(safeLink(ev.link))}" target="_blank" rel="noopener">Official page</a>
       </div>
     </div>`;
 }
@@ -1127,6 +1166,7 @@ function render(){
   const level = document.getElementById('levelSelect').value;
   const category = document.getElementById('categorySelect').value;
   const pool = EVENTS.filter(ev =>
+    (ev.endDate || ev.startDate) >= TODAY_ISO &&
     overlaps(ev.startDate, ev.endDate, from, to) &&
     (level === "All Levels" || ev.level === level) &&
     (category === "All Categories" || ev.category === category)
@@ -1135,7 +1175,9 @@ function render(){
 
   const withDistance = pool.map(ev => ({...ev, distance: haversine(base.lat, base.lng, ev.lat, ev.lng)}));
 
-  const national = withDistance.filter(e => e.state === "All India").sort((a,b)=>a.distance-b.distance);
+  // India-wide/online events: nearest venue first, then the soonest deadline
+  const national = withDistance.filter(e => e.state === "All India").sort((a,b)=>
+    (a.online||a.approxLocation) - (b.online||b.approxLocation) || a.distance-b.distance || String(a.regDeadline).localeCompare(String(b.regDeadline)));
   const tnEvents = withDistance.filter(e => e.state === "Tamil Nadu").sort((a,b)=>a.distance-b.distance);
   let stateEvents;
   if(activeState === "All States"){
@@ -1183,7 +1225,7 @@ function render(){
     </div>`;
   }
 
-  const today = new Date().toISOString().slice(0,10);
+  const today = TODAY_ISO;
   const pastGrid = document.getElementById('pastGrid');
   const pastEvents = EVENTS.filter(e =>
     (e.endDate || e.startDate) < today &&
@@ -1194,7 +1236,7 @@ function render(){
   pastEvents.forEach((ev,i) => pastGrid.insertAdjacentHTML('beforeend', pastCardHtml(ev, i)));
   document.getElementById('pastCount').textContent = `${pastEvents.length} result${pastEvents.length===1?'':'s'}`;
   if(pastEvents.length === 0){
-    pastGrid.innerHTML = `<div class="banner"><span class="sub">Nothing in this dataset has wrapped up yet.</span></div>`;
+    pastGrid.innerHTML = `<div class="banner"><span class="sub">Nothing has wrapped up in the last ${PAST_WINDOW_DAYS} days.</span></div>`;
   }
 
   renderStats(national.length + stateEvents.length);
@@ -1202,9 +1244,10 @@ function render(){
 
 function renderStats(matchCount){
   const el = document.getElementById('statsStrip');
-  const openCount = EVENTS.filter(e=>!e.closed).length;
+  const upcoming = EVENTS.filter(e => (e.endDate || e.startDate) >= TODAY_ISO);
+  const openCount = upcoming.filter(e=>!e.closed).length;
   el.innerHTML = `
-    <div class="stat"><div class="n">${EVENTS.length}</div><div class="l">Tracked events</div></div>
+    <div class="stat"><div class="n">${upcoming.length}</div><div class="l">Tracked events</div></div>
     <div class="stat"><div class="n">${openCount}</div><div class="l">Open now</div></div>
     <div class="stat"><div class="n">${matchCount}</div><div class="l">Matching filters</div></div>
     <div class="stat"><div class="n">${origin ? 'On' : 'Off'}</div><div class="l">Location sort</div></div>

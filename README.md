@@ -14,7 +14,7 @@ HackTrail is a single-page finder for hackathons and tech events across India �
 - **Proximity sort** — opt in to location access and every event re-sorts by real distance from you (Haversine, straight-line).
 - **Date-range picker** — your own window instead of a fixed 30 days, defaulting to today → +30 days.
 - **Level & category tags** — filter by Beginner/Intermediate/Advanced and by AI/ML, Web3, Sustainability, Space, Fintech, or General.
-- **Live data feed with fallback** — event data can be swapped for a live Google Sheet feed (via `opensheet.elk.sh`); if the feed is unset or unreachable, the site silently falls back to a hand-verified dataset baked into the page.
+- **Live data, refreshed daily** — a GitHub Action runs every morning at 6 AM IST, pulls open hackathons from Unstop, Devfolio and Devpost (India venues + online), drops anything that has ended and writes `data/events.json`. The page shows when it was last updated. If one source fails, that source's last good listings are kept; if the whole feed is unreachable, the page falls back to the hand-verified list baked into `index.html`.
 - **Multi-platform live search** — when no dedicated event is verified for a state, direct scoped search links open for Unstop, Devfolio, HackerEarth, and Reskilll.
 - **Shareable filter links** — "Copy share link" encodes state/date/level/category into the URL so a filtered view can be bookmarked or sent to someone else.
 - **Notify me** — email signup (wired to a form backend of your choice, e.g. Formspree) for alerts when a new event matches saved filters.
@@ -41,6 +41,8 @@ python3 -m http.server 8000
 Deploys as a static site with zero configuration on Netlify or Vercel — import this repo, no build command needed. See `hacktrail-deployment-guide.md` (if included) for the full walkthrough, including how to wire up the live Google Sheet data feed and the Formspree notify-me endpoint.
 
 ## Data
+
+Live listings come from `scripts/fetch-events.mjs` (no dependencies, Node 20+). Run it yourself with `node scripts/fetch-events.mjs`, or trigger **Actions → Refresh hackathon data → Run workflow** on GitHub. City/state coordinates for distance sorting come from `scripts/india-places.mjs` and are approximate. Live listings are tagged "Live · <source>" and aren't hand-checked, so always open the official page before applying.
 
 The baked-in event list is hand-verified against each organiser's own page — no scraped or invented contact details. It will never be exhaustive; that's what the live-search links and the optional live data feed are for.
 
